@@ -6,10 +6,12 @@ A native macOS launcher in the spirit of Alfred and Spotlight. It is built to be
 
 ### Without Xcode (GitHub Actions)
 
-Every push builds `Halo.app` on a GitHub macOS runner. Open the run under the repo's **Actions** tab and download the **Halo** artifact. Then:
+Every push builds `Halo.dmg` on a GitHub macOS runner. Download it from the run's **Halo-dmg** artifact under the **Actions** tab, or from **Releases** for tagged versions (`git tag v0.1.0 && git push origin v0.1.0` publishes one).
+
+Open the DMG and drag Halo into Applications. Builds are not notarized, so the first launch is blocked: open **System Settings › Privacy & Security** and click **Open Anyway**, or run:
 
 ```bash
-unzip Halo.zip && xattr -dr com.apple.quarantine Halo.app && mv Halo.app /Applications/
+xattr -dr com.apple.quarantine /Applications/Halo.app
 ```
 
 ### Locally with Command Line Tools only
@@ -19,7 +21,7 @@ xcode-select --install
 ```
 
 ```bash
-./scripts/build-app.sh && open build/Halo.app
+./scripts/make-dmg.sh && open build/Halo.dmg
 ```
 
 Builds are ad-hoc signed, so macOS asks for Accessibility again after each new build. To keep the permission across builds, create a self-signed code-signing certificate in Keychain Access and pass its name as `SIGN_IDENTITY="Halo Dev" ./scripts/build-app.sh`.

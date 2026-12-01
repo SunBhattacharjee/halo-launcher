@@ -3,12 +3,16 @@ name: Build
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -23,11 +27,17 @@ jobs:
       - name: Build Halo.app
         run: ./scripts/build-app.sh
 
-      - name: Package
-        run: ditto -c -k --keepParent build/Halo.app build/Halo.zip
+      - name: Build Halo.dmg
+        run: ./scripts/make-dmg.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Halo
-          path: build/Halo.zip
+          name: Halo-dmg
+          path: build/Halo.dmg
           retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/Halo.dmg --title "Halo $GITHUB_REF_NAME" --generate-notes

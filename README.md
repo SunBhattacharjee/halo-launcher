@@ -4,19 +4,33 @@ A native macOS launcher in the spirit of Alfred and Spotlight. It is built to be
 
 ## Build
 
-Requirements: macOS 14 or later, Xcode 15 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+### Without Xcode (GitHub Actions)
+
+Every push builds `Halo.dmg` on a GitHub macOS runner. Download it from the run's **Halo-dmg** artifact under the **Actions** tab, or from **Releases** for tagged versions (`git tag v0.1.0 && git push origin v0.1.0` publishes one).
+
+Open the DMG and drag Halo into Applications. Builds are not notarized, so the first launch is blocked: open **System Settings › Privacy & Security** and click **Open Anyway**, or run:
 
 ```bash
-brew install xcodegen
+xattr -dr com.apple.quarantine /Applications/Halo.app
+```
+
+### Locally with Command Line Tools only
+
+```bash
+xcode-select --install
 ```
 
 ```bash
-cd Halo && xcodegen generate && open Halo.xcodeproj
+./scripts/make-dmg.sh && open build/Halo.dmg
 ```
 
-In Xcode, open Signing & Capabilities, select your team, then press ⌘R.
+Builds are ad-hoc signed, so macOS asks for Accessibility again after each new build. To keep the permission across builds, create a self-signed code-signing certificate in Keychain Access and pass its name as `SIGN_IDENTITY="Halo Dev" ./scripts/build-app.sh`.
 
-Sign with a real team, not "Sign to Run Locally". macOS ties the Accessibility permission to the code signature, so ad-hoc builds lose it on every rebuild.
+### With Xcode (optional)
+
+```bash
+brew install xcodegen && xcodegen generate && open Halo.xcodeproj
+```
 
 ## Usage
 

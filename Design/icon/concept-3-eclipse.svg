@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2d36"/>
+      <stop offset="1" stop-color="#0c0d11"/>
+    </linearGradient>
+    <radialGradient id="ambient" cx="0.5" cy="0.36" r="0.55">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity="0.30"/>
+      <stop offset="0.5" stop-color="#ff6a3d" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#ff6a3d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="corona" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="0.25" stop-color="#ffd37a"/>
+      <stop offset="0.6" stop-color="#ff7a45"/>
+      <stop offset="1" stop-color="#ff4d6d" stop-opacity="0.2"/>
+    </linearGradient>
+    <radialGradient id="disc" cx="0.5" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#22242c"/>
+      <stop offset="1" stop-color="#0a0b0e"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.25"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <clipPath id="body"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#plate)" filter="url(#shadow)"/>
+  <g clip-path="url(#body)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#ambient)"/>
+    <!-- outer glow -->
+    <circle cx="512" cy="512" r="236" fill="url(#corona)" filter="url(#glow)" opacity="0.9"/>
+    <!-- lit corona -->
+    <circle cx="512" cy="512" r="236" fill="url(#corona)"/>
+    <!-- occluding disc, shifted down -->
+    <circle cx="512" cy="560" r="222" fill="url(#disc)"/>
+    <rect x="100" y="100" width="824" height="412" fill="url(#sheen)"/>
+  </g>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="url(#edge)" stroke-width="3"/>
+</svg>

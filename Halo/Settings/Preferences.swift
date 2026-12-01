@@ -1,0 +1,52 @@
+import Foundation
+import Combine
+
+final class Preferences: ObservableObject {
+    static let shared = Preferences()
+
+    @Published var launcherHotkey: Hotkey { didSet { save(launcherHotkey, .launcherHotkey) } }
+    @Published var clipboardHotkey: Hotkey { didSet { save(clipboardHotkey, .clipboardHotkey) } }
+    @Published var contextHotkey: Hotkey { didSet { save(contextHotkey, .contextHotkey) } }
+    @Published var clipboardEnabled: Bool { didSet { save(clipboardEnabled, .clipboardEnabled) } }
+    @Published var clipboardHistoryLimit: Int { didSet { save(clipboardHistoryLimit, .clipboardHistoryLimit) } }
+    @Published var ignoredClipboardApps: [String] { didSet { save(ignoredClipboardApps, .ignoredClipboardApps) } }
+    @Published var webSearchEngines: [WebSearchEngine] { didSet { save(webSearchEngines, .webSearchEngines) } }
+
+    private enum Key: String {
+        case launcherHotkey
+        case clipboardHotkey
+        case contextHotkey
+        case clipboardEnabled
+        case clipboardHistoryLimit
+        case ignoredClipboardApps
+        case webSearchEngines
+    }
+
+    static let defaultIgnoredApps = [
+        "com.1password.1password",
+        "com.agilebits.onepassword7",
+        "com.bitwarden.desktop",
+        "com.apple.keychainaccess",
+        "com.apple.Passwords"
+    ]
+
+    private init() {
+        launcherHotkey = Self.load(.launcherHotkey) ?? .optionSpace
+        clipboardHotkey = Self.load(.clipboardHotkey) ?? .optionCommandC
+        contextHotkey = Self.load(.contextHotkey) ?? .controlOptionSpace
+        clipboardEnabled = Self.load(.clipboardEnabled) ?? true
+        clipboardHistoryLimit = Self.load(.clipboardHistoryLimit) ?? 200
+        ignoredClipboardApps = Self.load(.ignoredClipboardApps) ?? Self.defaultIgnoredApps
+        webSearchEngines = Self.load(.webSearchEngines) ?? WebSearchEngine.defaults
+    }
+
+    private static func load<T: Decodable>(_ key: Key) -> T? {
+        guard let data = UserDefaults.standard.data(forKey: key.rawValue) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private func save<T: Encodable>(_ value: T, _ key: Key) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        UserDefaults.standard.set(data, forKey: key.rawValue)
+    }
+}

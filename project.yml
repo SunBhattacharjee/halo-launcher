@@ -1,0 +1,43 @@
+name: Halo
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  Halo:
+    type: application
+    platform: macOS
+    sources:
+      - path: Halo
+    info:
+      path: Halo/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Halo
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSAppleEventsUsageDescription: Halo uses Apple Events to run system commands like Shut Down, Restart, Dark Mode and Empty Trash.
+    entitlements:
+      path: Halo/Resources/Halo.entitlements
+      properties:
+        com.apple.security.automation.apple-events: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.halo
+        PRODUCT_NAME: Halo
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_STRICT_CONCURRENCY: minimal
+    dependencies:
+      - sdk: Carbon.framework
+      - sdk: CoreWLAN.framework
+      - sdk: IOKit.framework
+      - sdk: CoreAudio.framework
+      - sdk: AudioToolbox.framework
+      - sdk: ServiceManagement.framework

@@ -1,0 +1,30 @@
+import Foundation
+
+protocol ResultProvider: AnyObject {
+    var id: String { get }
+    var isEnabled: Bool { get }
+    func results(for query: Query) -> [ResultItem]
+}
+
+protocol AsyncResultProvider: AnyObject {
+    var id: String { get }
+    var isEnabled: Bool { get }
+    func search(_ query: Query, cancellation: CancellationFlag, completion: @escaping ([ResultItem]) -> Void)
+}
+
+final class CancellationFlag {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+}

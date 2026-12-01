@@ -1,0 +1,75 @@
+import AppKit
+
+final class WebSearchProvider: ResultProvider {
+    let id = "web"
+    var isEnabled: Bool { FeatureFlags.isEnabled(.webSearch) }
+    private let preferences: Preferences
+
+    init(preferences: Preferences) {
+        self.preferences = preferences
+    }
+
+    func results(for query: Query) -> [ResultItem] {
+        guard query.mode == .all, !query.isEmpty else { return [] }
+        let engines = preferences.webSearchEngines.filter { $0.isEnabled }
+        if query.hasKeywordSeparator, let engine = engines.first(where: { $0.keyword.lowercased() == query.keyword }) {
+            return [keywordItem(engine, term: query.remainder)]
+        }
+        var items: [ResultItem] = []
+        if let url = URLDetector.url(from: query.text) {
+            items.append(urlItem(url))
+        }
+        let fallbacks = engines.filter { $0.isFallback }
+        for (index, engine) in fallbacks.enumerated() {
+            items.append(fallbackItem(engine, term: query.text, order: index))
+        }
+        return items
+    }
+
+    private func keywordItem(_ engine: WebSearchEngine, term: String) -> ResultItem {
+        let hasTerm = !term.isEmpty
+        return ResultItem(
+            id: "web:\(engine.id)",
+            title: hasTerm ? "Search \(engine.name) for “\(term)”" : "Search \(engine.name)",
+            subtitle: hasTerm ? engine.name : "Type your search, or press ↩ to open \(engine.name)",
+            icon: .symbol("globe"),
+            category: .web,
+            score: hasTerm ? 2000 : 1500,
+            primary: ResultAction(title: "Search") {
+                Self.open(hasTerm ? engine.url(for: term) : engine.homeURL)
+            },
+            learnsFromUsage: false
+        )
+    }
+
+    private func fallbackItem(_ engine: WebSearchEngine, term: String, order: Int) -> ResultItem {
+        ResultItem(
+            id: "web:fallback:\(engine.id)",
+            title: "Search \(engine.name) for “\(term)”",
+            subtitle: "Web search",
+            icon: .symbol("magnifyingglass"),
+            category: .fallback,
+            score: 1 - Double(order) * 0.01,
+            primary: ResultAction(title: "Search") { Self.open(engine.url(for: term)) },
+            learnsFromUsage: false
+        )
+    }
+
+    private func urlItem(_ url: URL) -> ResultItem {
+        ResultItem(
+            id: "web:url",
+            title: "Open \(url.absoluteString)",
+            subtitle: "Open in default browser",
+            icon: .symbol("safari"),
+            category: .web,
+            score: 1200,
+            primary: ResultAction(title: "Open") { Self.open(url) },
+            learnsFromUsage: false
+        )
+    }
+
+    private static func open(_ url: URL?) {
+        guard let url else { return }
+        NSWorkspace.shared.open(url)
+    }
+}

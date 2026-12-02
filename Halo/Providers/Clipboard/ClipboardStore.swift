@@ -12,7 +12,7 @@ final class ClipboardStore {
     }
 
     let imagesDirectory: URL
-    private var keys: [UUID: SearchKey] = [:]
+    private let textIndex = TextIndex<UUID>()
     private let debouncer = Debouncer(delay: 1)
     private let ioQueue = DispatchQueue(label: "halo.clipboard.io", qos: .utility)
 
@@ -63,11 +63,8 @@ final class ClipboardStore {
         scheduleSave()
     }
 
-    func searchKey(for item: ClipboardItem) -> SearchKey {
-        if let key = keys[item.id] { return key }
-        let key = SearchKey(String(item.searchableText.prefix(400)))
-        keys[item.id] = key
-        return key
+    func matches(_ item: ClipboardItem, term: Data) -> Bool {
+        textIndex.contains(term, id: item.id) { item.searchableText }
     }
 
     func imageURL(for name: String) -> URL {
@@ -95,7 +92,7 @@ final class ClipboardStore {
     }
 
     private func discard(_ item: ClipboardItem) {
-        keys[item.id] = nil
+        textIndex.invalidate(item.id)
         guard let name = item.imageName else { return }
         let url = imageURL(for: name)
         ioQueue.async {

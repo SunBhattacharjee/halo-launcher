@@ -1,7 +1,14 @@
 import Foundation
 
+enum MatchPolicy {
+    case title
+    case keyword
+}
+
 enum FuzzyMatcher {
-    static func score(_ query: [UInt8], _ key: SearchKey, allowSubsequence: Bool = true) -> Double? {
+    static let shortQueryLength = 3
+
+    static func score(_ query: [UInt8], _ key: SearchKey, policy: MatchPolicy = .title) -> Double? {
         let target = key.bytes
         guard !query.isEmpty, query.count <= target.count else { return nil }
         if target == query { return 1000 }
@@ -13,7 +20,8 @@ enum FuzzyMatcher {
             return 760 - min(60, Double(start))
         }
         if let index = firstIndex(of: query, in: target) { return 600 - min(100, Double(index)) }
-        return allowSubsequence ? subsequenceScore(query, target, wordStarts: key.wordStarts) : nil
+        guard policy == .title else { return nil }
+        return subsequenceScore(query, target, wordStarts: key.wordStarts)
     }
 
     static func contains(_ query: [UInt8], in target: [UInt8]) -> Bool {
@@ -37,11 +45,21 @@ enum FuzzyMatcher {
     }
 
     private static func subsequenceScore(_ query: [UInt8], _ target: [UInt8], wordStarts: [Int]) -> Double? {
+        guard query.count <= shortQueryLength else {
+            return subsequenceScore(query, target, wordStarts: wordStarts, from: 0)
+        }
+        return wordStarts
+            .filter { target[$0] == query[0] }
+            .compactMap { subsequenceScore(query, target, wordStarts: wordStarts, from: $0) }
+            .max()
+    }
+
+    private static func subsequenceScore(_ query: [UInt8], _ target: [UInt8], wordStarts: [Int], from start: Int) -> Double? {
         var bonus = 0.0
         var queryIndex = 0
         var firstMatch = -1
         var lastMatch = -2
-        var targetIndex = 0
+        var targetIndex = start
         while targetIndex < target.count && queryIndex < query.count {
             if target[targetIndex] == query[queryIndex] {
                 if firstMatch < 0 { firstMatch = targetIndex }

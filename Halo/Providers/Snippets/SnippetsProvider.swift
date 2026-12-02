@@ -6,7 +6,7 @@ final class SnippetsProvider: ResultProvider {
     private let store: SnippetStore
     private let paster: ClipboardPaster
     private let notify: (PanelNotice) -> Void
-    private let keywords: Set<String> = ["snip", "snippet"]
+    let routedKeywords = ReservedKeywords.snippets
 
     init(store: SnippetStore, paster: ClipboardPaster, notify: @escaping (PanelNotice) -> Void) {
         self.store = store
@@ -26,7 +26,7 @@ final class SnippetsProvider: ResultProvider {
         switch query.mode {
         case .snippets:
             return query.folded
-        case .all where keywords.contains(query.keyword):
+        case .all where routedKeywords.contains(query.keyword):
             return SearchKey.fold(query.remainder)
         default:
             return nil
@@ -36,7 +36,7 @@ final class SnippetsProvider: ResultProvider {
     private func score(_ snippet: Snippet, term: [UInt8]) -> Double? {
         if term.isEmpty { return 500 }
         let keys = store.searchKeys(for: snippet)
-        let byKeyword = FuzzyMatcher.score(term, keys.keyword).map { $0 + 50 }
+        let byKeyword = FuzzyMatcher.score(term, keys.keyword, policy: .keyword).map { $0 + 50 }
         let byName = FuzzyMatcher.score(term, keys.name)
         return [byKeyword, byName].compactMap { $0 }.max()
     }

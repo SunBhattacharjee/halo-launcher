@@ -193,6 +193,11 @@ struct WebSearchEngineRow: View {
             TextField("URL", text: $engine.urlTemplate, prompt: Text("https://example.com/search?q={query}"))
                 .labelsHidden()
                 .font(.system(.caption, design: .monospaced))
+            if ReservedKeywords.isReserved(engine.keyword) {
+                Text("“\(engine.keyword)” is a built-in Halo keyword, so this search won't trigger. Pick another keyword.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
         }
         .padding(.vertical, 2)
     }

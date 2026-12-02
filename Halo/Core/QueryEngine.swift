@@ -18,18 +18,26 @@ final class QueryEngine {
         let cancellation = CancellationFlag()
         currentCancellation = cancellation
 
-        var collected = providers
-            .filter { $0.isEnabled }
-            .flatMap { $0.results(for: query) }
+        let active = activeProviders(for: query)
+        var collected = active.sync.flatMap { $0.results(for: query) }
         update(rank(collected, query: query))
 
-        for provider in asyncProviders where provider.isEnabled {
+        for provider in active.async {
             provider.search(query, cancellation: cancellation) { [weak self] items in
                 guard let self, !cancellation.isCancelled, !items.isEmpty else { return }
                 collected += items
                 update(self.rank(collected, query: query))
             }
         }
+    }
+
+    private func activeProviders(for query: Query) -> (sync: [ResultProvider], async: [AsyncResultProvider]) {
+        let enabledSync = providers.filter { $0.isEnabled }
+        let enabledAsync = asyncProviders.filter { $0.isEnabled }
+        let routedSync = enabledSync.filter { KeywordRouter.routes(query, to: $0) }
+        let routedAsync = enabledAsync.filter { KeywordRouter.routes(query, to: $0) }
+        guard routedSync.isEmpty && routedAsync.isEmpty else { return (routedSync, routedAsync) }
+        return (enabledSync, enabledAsync)
     }
 
     private func rank(_ items: [ResultItem], query: Query) -> [ResultItem] {

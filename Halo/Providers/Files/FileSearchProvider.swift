@@ -4,7 +4,7 @@ final class FileSearchProvider: AsyncResultProvider {
     let id = "files"
     var isEnabled: Bool { FeatureFlags.isEnabled(.fileSearch) }
     private let roots: [URL]
-    private let keywords: Set<String> = ["f", "find", "open"]
+    let routedKeywords = ReservedKeywords.files
     private let queue = DispatchQueue(label: "halo.file-search", qos: .userInitiated)
 
     init(roots: [URL] = FileSearchProvider.defaultRoots) {
@@ -17,7 +17,7 @@ final class FileSearchProvider: AsyncResultProvider {
     }
 
     func search(_ query: Query, cancellation: CancellationFlag, completion: @escaping ([ResultItem]) -> Void) {
-        guard query.mode == .all, query.hasKeywordSeparator, keywords.contains(query.keyword), !query.remainder.isEmpty else { return }
+        guard query.mode == .all, query.hasKeywordSeparator, routedKeywords.contains(query.keyword), !query.remainder.isEmpty else { return }
         let term = SearchKey.fold(query.remainder)
         let roots = self.roots
         queue.async {

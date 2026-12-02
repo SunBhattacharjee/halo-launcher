@@ -9,10 +9,19 @@ final class WebSearchProvider: ResultProvider {
         self.preferences = preferences
     }
 
+    var routedKeywords: Set<String> {
+        Set(enabledEngines.map { $0.keyword.lowercased() }.filter { !$0.isEmpty && !ReservedKeywords.isReserved($0) })
+    }
+
+    private var enabledEngines: [WebSearchEngine] {
+        preferences.webSearchEngines.filter { $0.isEnabled }
+    }
+
     func results(for query: Query) -> [ResultItem] {
         guard query.mode == .all, !query.isEmpty else { return [] }
-        let engines = preferences.webSearchEngines.filter { $0.isEnabled }
-        if query.hasKeywordSeparator, let engine = engines.first(where: { $0.keyword.lowercased() == query.keyword }) {
+        let engines = enabledEngines
+        if query.hasKeywordSeparator, routedKeywords.contains(query.keyword),
+           let engine = engines.first(where: { $0.keyword.lowercased() == query.keyword }) {
             return [keywordItem(engine, term: query.remainder)]
         }
         var items: [ResultItem] = []

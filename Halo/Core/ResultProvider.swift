@@ -1,12 +1,22 @@
 import Foundation
 
-protocol ResultProvider: AnyObject {
+protocol KeywordRouting {
+    var routedKeywords: Set<String> { get }
+    var standaloneKeywords: Set<String> { get }
+}
+
+extension KeywordRouting {
+    var routedKeywords: Set<String> { [] }
+    var standaloneKeywords: Set<String> { [] }
+}
+
+protocol ResultProvider: AnyObject, KeywordRouting {
     var id: String { get }
     var isEnabled: Bool { get }
     func results(for query: Query) -> [ResultItem]
 }
 
-protocol AsyncResultProvider: AnyObject {
+protocol AsyncResultProvider: AnyObject, KeywordRouting {
     var id: String { get }
     var isEnabled: Bool { get }
     func search(_ query: Query, cancellation: CancellationFlag, completion: @escaping ([ResultItem]) -> Void)

@@ -24,6 +24,9 @@ jobs:
       - name: Toolchain
         run: swift --version
 
+      - name: Unit tests
+        run: swift test
+
       - name: Build Halo.app
         run: ./scripts/build-app.sh
 

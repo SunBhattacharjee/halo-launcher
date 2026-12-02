@@ -7,6 +7,12 @@ struct SearchView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if let notice = viewModel.notice {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.1))
+                    .frame(height: 1)
+                NoticeBanner(notice: notice, onAction: viewModel.performNoticeAction)
+            }
             if !viewModel.results.isEmpty {
                 Rectangle()
                     .fill(Color.primary.opacity(0.1))
@@ -39,6 +45,30 @@ struct SearchView: View {
         }
         .padding(.horizontal, 18)
         .frame(height: Layout.fieldHeight)
+    }
+}
+
+struct NoticeBanner: View {
+    let notice: PanelNotice
+    let onAction: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(.secondary)
+            Text(notice.message)
+                .font(.system(size: 12))
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            if let title = notice.actionTitle {
+                Button(title, action: onAction)
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 12, weight: .semibold))
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(height: Layout.noticeHeight)
+        .background(Color.accentColor.opacity(0.08))
     }
 }
 

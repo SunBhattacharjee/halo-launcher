@@ -10,15 +10,19 @@ final class HotkeyManager {
 
     private init() {}
 
-    func register(_ hotkey: Hotkey, id: UInt32, handler: @escaping () -> Void) {
+    @discardableResult
+    func register(_ hotkey: Hotkey, id: UInt32, handler: @escaping () -> Void) -> Bool {
         installEventHandlerIfNeeded()
-        unregister(id: id)
         var reference: EventHotKeyRef?
         let hotKeyID = EventHotKeyID(signature: signature, id: id)
         let status = RegisterEventHotKey(hotkey.keyCode, hotkey.modifiers, hotKeyID, GetApplicationEventTarget(), 0, &reference)
-        guard status == noErr, let reference else { return }
+        guard status == noErr, let reference else { return false }
+        if let previous = references[id] {
+            UnregisterEventHotKey(previous)
+        }
         references[id] = reference
         handlers[id] = handler
+        return true
     }
 
     func unregister(id: UInt32) {

@@ -88,15 +88,15 @@ How it stays fast:
 The foundations are in place but switched off:
 
 ```bash
-defaults write com.example.halo feature.fileSearch -bool YES
+defaults write com.sunbhattacharjee.halo feature.fileSearch -bool YES
 ```
 
 ```bash
-defaults write com.example.halo feature.snippets -bool YES
+defaults write com.sunbhattacharjee.halo feature.snippets -bool YES
 ```
 
 ```bash
-defaults write com.example.halo feature.contextSearch -bool YES
+defaults write com.sunbhattacharjee.halo feature.contextSearch -bool YES
 ```
 
 - **File search:** fuzzy matching over a directory walk, with no index. Trigger it with `f <name>`.

@@ -7,6 +7,7 @@ final class SearchViewModel: ObservableObject {
     @Published private(set) var selectedIndex = 0
     @Published private(set) var mode: SearchMode = .all
     @Published private(set) var confirmingID: String?
+    @Published private(set) var notice: PanelNotice?
 
     var onDismiss: (() -> Void)?
     private let engine: QueryEngine
@@ -29,9 +30,21 @@ final class SearchViewModel: ObservableObject {
         setQuery(query)
     }
 
+    func post(_ notice: PanelNotice) {
+        self.notice = notice
+    }
+
+    func performNoticeAction() {
+        let action = notice?.action
+        notice = nil
+        onDismiss?()
+        action?()
+    }
+
     func setQuery(_ text: String) {
         query = text
         confirmingID = nil
+        notice = nil
         preservesSelection = false
         run()
     }

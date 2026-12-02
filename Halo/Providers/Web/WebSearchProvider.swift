@@ -16,8 +16,8 @@ final class WebSearchProvider: ResultProvider {
             return [keywordItem(engine, term: query.remainder)]
         }
         var items: [ResultItem] = []
-        if let url = URLDetector.url(from: query.text) {
-            items.append(urlItem(url))
+        if let detected = URLDetector.detect(query.text) {
+            items.append(urlItem(detected.url, score: detected.isExplicit ? 1200 : 150))
         }
         let fallbacks = engines.filter { $0.isFallback }
         for (index, engine) in fallbacks.enumerated() {
@@ -55,14 +55,14 @@ final class WebSearchProvider: ResultProvider {
         )
     }
 
-    private func urlItem(_ url: URL) -> ResultItem {
+    private func urlItem(_ url: URL, score: Double) -> ResultItem {
         ResultItem(
             id: "web:url",
             title: "Open \(url.absoluteString)",
             subtitle: "Open in default browser",
             icon: .symbol("safari"),
             category: .web,
-            score: 1200,
+            score: score,
             primary: ResultAction(title: "Open") { Self.open(url) },
             learnsFromUsage: false
         )

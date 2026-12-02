@@ -61,8 +61,9 @@ final class PanelController {
         viewModel.onDismiss = { [weak self] in self?.hide() }
         viewModel.$results
             .map(\.count)
-            .removeDuplicates()
-            .sink { [weak self] count in self?.resize(rows: count) }
+            .combineLatest(viewModel.$notice.map { $0 != nil })
+            .removeDuplicates { $0 == $1 }
+            .sink { [weak self] rows, hasNotice in self?.resize(rows: rows, hasNotice: hasNotice) }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
             .sink { [weak self] _ in self?.hide() }
@@ -73,14 +74,14 @@ final class PanelController {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let area = screen?.visibleFrame else { return }
-        let height = Layout.panelHeight(rows: viewModel.results.count)
+        let height = Layout.panelHeight(rows: viewModel.results.count, hasNotice: viewModel.notice != nil)
         let top = area.maxY - area.height * Layout.topOffsetRatio
         let frame = NSRect(x: area.midX - Layout.width / 2, y: top - height, width: Layout.width, height: height)
         panel.setFrame(frame, display: false)
     }
 
-    private func resize(rows: Int) {
-        let height = Layout.panelHeight(rows: rows)
+    private func resize(rows: Int, hasNotice: Bool) {
+        let height = Layout.panelHeight(rows: rows, hasNotice: hasNotice)
         var frame = panel.frame
         guard frame.height != height else { return }
         frame.origin.y += frame.height - height

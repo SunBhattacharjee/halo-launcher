@@ -5,11 +5,13 @@ final class SnippetsProvider: ResultProvider {
     var isEnabled: Bool { FeatureFlags.isEnabled(.snippets) }
     private let store: SnippetStore
     private let paster: ClipboardPaster
+    private let notify: (PanelNotice) -> Void
     private let keywords: Set<String> = ["snip", "snippet"]
 
-    init(store: SnippetStore, paster: ClipboardPaster) {
+    init(store: SnippetStore, paster: ClipboardPaster, notify: @escaping (PanelNotice) -> Void) {
         self.store = store
         self.paster = paster
+        self.notify = notify
     }
 
     func results(for query: Query) -> [ResultItem] {
@@ -39,6 +41,18 @@ final class SnippetsProvider: ResultProvider {
         return [byKeyword, byName].compactMap { $0 }.max()
     }
 
+    private func pasteAction(_ text: String) -> ResultAction {
+        let paster = self.paster
+        guard paster.canAutoPaste else {
+            let notify = self.notify
+            return ResultAction(title: "Copy", dismissesPanel: false) {
+                paster.copy(text: text)
+                notify(.accessibilityNeeded)
+            }
+        }
+        return ResultAction(title: "Paste") { paster.paste(text: text) }
+    }
+
     private func makeItem(_ snippet: Snippet, score: Double) -> ResultItem {
         let paster = self.paster
         let preview = snippet.content.replacingOccurrences(of: "\n", with: " ")
@@ -49,7 +63,7 @@ final class SnippetsProvider: ResultProvider {
             icon: .symbol("text.quote"),
             category: .snippet,
             score: score + 1000,
-            primary: ResultAction(title: "Paste") { paster.paste(text: snippet.content) },
+            primary: pasteAction(snippet.content),
             alternate: ResultAction(title: "Copy") { paster.copy(text: snippet.content) }
         )
     }

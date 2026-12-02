@@ -40,6 +40,28 @@ final class Preferences: ObservableObject {
         webSearchEngines = Self.load(.webSearchEngines) ?? WebSearchEngine.defaults
     }
 
+    func snapshot() -> PreferencesSnapshot {
+        PreferencesSnapshot(
+            launcherHotkey: launcherHotkey,
+            clipboardHotkey: clipboardHotkey,
+            contextHotkey: contextHotkey,
+            clipboardEnabled: clipboardEnabled,
+            clipboardHistoryLimit: clipboardHistoryLimit,
+            ignoredClipboardApps: ignoredClipboardApps,
+            webSearchEngines: webSearchEngines
+        )
+    }
+
+    func apply(_ snapshot: PreferencesSnapshot) {
+        launcherHotkey = snapshot.launcherHotkey
+        clipboardHotkey = snapshot.clipboardHotkey
+        contextHotkey = snapshot.contextHotkey
+        clipboardEnabled = snapshot.clipboardEnabled
+        clipboardHistoryLimit = snapshot.clipboardHistoryLimit
+        ignoredClipboardApps = snapshot.ignoredClipboardApps
+        webSearchEngines = snapshot.webSearchEngines
+    }
+
     private static func load<T: Decodable>(_ key: Key) -> T? {
         guard let data = UserDefaults.standard.data(forKey: key.rawValue) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)

@@ -1,12 +1,6 @@
 import AppKit
 import Combine
 
-enum HotkeyID: UInt32 {
-    case launcher = 1
-    case clipboard = 2
-    case context = 3
-}
-
 final class AppEnvironment {
     let preferences: Preferences
     let usage: UsageStore
@@ -17,10 +11,13 @@ final class AppEnvironment {
     let snippetStore: SnippetStore
     let viewModel: SearchViewModel
     let panelController: PanelController
+    let hotkeyStatus = HotkeyStatus()
+    private let noticeRelay: NoticeRelay
     private var registeredHotkeys: [HotkeyID: Hotkey] = [:]
     private var cancellables = Set<AnyCancellable>()
 
     init() {
+        LegacyDefaultsMigration.runIfNeeded()
         let preferences = Preferences.shared
         let usage = UsageStore()
         let appIndex = AppIndex()
@@ -28,19 +25,23 @@ final class AppEnvironment {
         let clipboardMonitor = ClipboardMonitor(store: clipboardStore, preferences: preferences)
         let paster = ClipboardPaster(store: clipboardStore, monitor: clipboardMonitor)
         let snippetStore = SnippetStore()
+        let relay = NoticeRelay()
+        let notify: (PanelNotice) -> Void = { relay.post($0) }
         let engine = QueryEngine(
             providers: [
                 AppsProvider(index: appIndex),
                 SystemCommandsProvider(commands: SystemCommandCatalog.make(clipboardStore: clipboardStore)),
-                ClipboardProvider(store: clipboardStore, paster: paster),
-                SnippetsProvider(store: snippetStore, paster: paster),
+                ClipboardProvider(store: clipboardStore, paster: paster, notify: notify),
+                SnippetsProvider(store: snippetStore, paster: paster, notify: notify),
                 WebSearchProvider(preferences: preferences)
             ],
             asyncProviders: [FileSearchProvider()],
             usage: usage
         )
         let viewModel = SearchViewModel(engine: engine, usage: usage)
+        relay.deliver = { [weak viewModel] notice in viewModel?.post(notice) }
 
+        self.noticeRelay = relay
         self.preferences = preferences
         self.usage = usage
         self.appIndex = appIndex
@@ -54,6 +55,7 @@ final class AppEnvironment {
 
     func start() {
         appIndex.reload()
+        appIndex.startLiveUpdates()
         panelController.onShow = { [weak self] in self?.appIndex.reloadIfStale() }
         panelController.prewarm()
         if FeatureFlags.isEnabled(.clipboard) {
@@ -72,26 +74,34 @@ final class AppEnvironment {
     }
 
     private func applyHotkeys() {
-        bind(.launcher, preferences.launcherHotkey, enabled: FeatureFlags.isEnabled(.appLauncher)) { [weak self] in
+        bind(.launcher, preferences.launcherHotkey, enabled: FeatureFlags.isEnabled(.appLauncher), revert: { [weak self] in self?.preferences.launcherHotkey = $0 }) { [weak self] in
             self?.panelController.toggle(mode: .all)
         }
-        bind(.clipboard, preferences.clipboardHotkey, enabled: FeatureFlags.isEnabled(.clipboard)) { [weak self] in
+        bind(.clipboard, preferences.clipboardHotkey, enabled: FeatureFlags.isEnabled(.clipboard), revert: { [weak self] in self?.preferences.clipboardHotkey = $0 }) { [weak self] in
             self?.panelController.toggle(mode: .clipboard)
         }
-        bind(.context, preferences.contextHotkey, enabled: FeatureFlags.isEnabled(.contextSearch)) { [weak self] in
+        bind(.context, preferences.contextHotkey, enabled: FeatureFlags.isEnabled(.contextSearch), revert: { [weak self] in self?.preferences.contextHotkey = $0 }) { [weak self] in
             self?.showContextSearch()
         }
     }
 
-    private func bind(_ id: HotkeyID, _ hotkey: Hotkey, enabled: Bool, action: @escaping () -> Void) {
+    private func bind(_ id: HotkeyID, _ hotkey: Hotkey, enabled: Bool, revert: (Hotkey) -> Void, action: @escaping () -> Void) {
         guard enabled else {
             HotkeyManager.shared.unregister(id: id.rawValue)
             registeredHotkeys[id] = nil
+            hotkeyStatus.set(nil, for: id)
             return
         }
         guard registeredHotkeys[id] != hotkey else { return }
-        HotkeyManager.shared.register(hotkey, id: id.rawValue, handler: action)
-        registeredHotkeys[id] = hotkey
+        if HotkeyManager.shared.register(hotkey, id: id.rawValue, handler: action) {
+            registeredHotkeys[id] = hotkey
+            hotkeyStatus.set(nil, for: id)
+            return
+        }
+        hotkeyStatus.set("\(hotkey.displayString) couldn't be registered. It's probably used by macOS or another app.", for: id)
+        if let previous = registeredHotkeys[id] {
+            revert(previous)
+        }
     }
 
     private func observePreferences() {

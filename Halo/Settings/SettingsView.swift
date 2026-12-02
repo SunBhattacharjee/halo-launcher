@@ -1,11 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let environment: AppEnvironment
 
     var body: some View {
         TabView {
-            GeneralSettingsView(preferences: environment.preferences)
+            GeneralSettingsView(preferences: environment.preferences, hotkeyStatus: environment.hotkeyStatus, usage: environment.usage)
                 .tabItem { Label("General", systemImage: "gearshape") }
             WebSearchSettingsView(preferences: environment.preferences)
                 .tabItem { Label("Web Search", systemImage: "globe") }
@@ -15,19 +16,21 @@ struct SettingsView: View {
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
         .frame(width: 600, height: 460)
-        .onAppear { NSApp.activate() }
+        .onAppear { SettingsWindowPresenter.shared.prepareToShow() }
     }
 }
 
 struct GeneralSettingsView: View {
     @ObservedObject var preferences: Preferences
+    @ObservedObject var hotkeyStatus: HotkeyStatus
+    let usage: UsageStore
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
 
     var body: some View {
         Form {
             Section {
-                HotkeyPicker(title: "Open Halo", selection: $preferences.launcherHotkey, presets: Hotkey.launcherPresets)
-                HotkeyPicker(title: "Clipboard History", selection: $preferences.clipboardHotkey, presets: Hotkey.clipboardPresets)
+                HotkeyPicker(title: "Open Halo", selection: $preferences.launcherHotkey, presets: Hotkey.launcherPresets, error: hotkeyStatus.error(for: .launcher))
+                HotkeyPicker(title: "Clipboard History", selection: $preferences.clipboardHotkey, presets: Hotkey.clipboardPresets, error: hotkeyStatus.error(for: .clipboard))
             } header: {
                 Text("Hotkeys")
             } footer: {
@@ -38,6 +41,7 @@ struct GeneralSettingsView: View {
                 Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in LaunchAtLogin.set(enabled) }
             }
+            BackupSettingsSection(preferences: preferences, usage: usage)
         }
         .formStyle(.grouped)
     }
@@ -47,17 +51,84 @@ struct HotkeyPicker: View {
     let title: String
     @Binding var selection: Hotkey
     let presets: [Hotkey]
+    var error: String? = nil
 
     var body: some View {
-        Picker(title, selection: $selection) {
-            ForEach(options) { hotkey in
-                Text(hotkey.displayString).tag(hotkey)
+        VStack(alignment: .leading, spacing: 4) {
+            Picker(title, selection: $selection) {
+                ForEach(options) { hotkey in
+                    Text(hotkey.displayString).tag(hotkey)
+                }
+            }
+            if let error {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.red)
             }
         }
     }
 
     private var options: [Hotkey] {
         presets.contains(selection) ? presets : [selection] + presets
+    }
+}
+
+struct BackupSettingsSection: View {
+    let preferences: Preferences
+    let usage: UsageStore
+    @State private var includeUsage = true
+    @State private var status: String?
+    @State private var isError = false
+
+    var body: some View {
+        Section {
+            Toggle("Include learned rankings", isOn: $includeUsage)
+            HStack {
+                Button("Export Settings…", action: exportSettings)
+                Button("Import Settings…", action: importSettings)
+            }
+            if let status {
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(isError ? Color.red : Color.secondary)
+            }
+        } header: {
+            Text("Backup")
+        } footer: {
+            Text("Moves hotkeys, web searches and clipboard preferences between Macs. Clipboard history is never included.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func exportSettings() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Halo Settings.json"
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        run("Exported to \(url.lastPathComponent).") {
+            try SettingsBackupService.export(preferences: preferences, usage: usage, includeUsage: includeUsage, to: url)
+        }
+    }
+
+    private func importSettings() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        run("Imported settings from \(url.lastPathComponent).") {
+            try SettingsBackupService.restore(from: url, preferences: preferences, usage: usage)
+        }
+    }
+
+    private func run(_ success: String, _ work: () throws -> Void) {
+        do {
+            try work()
+            status = success
+            isError = false
+        } catch {
+            status = error.localizedDescription
+            isError = true
+        }
     }
 }
 

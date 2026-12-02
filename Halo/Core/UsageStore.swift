@@ -41,6 +41,16 @@ final class UsageStore {
         debouncer.schedule { [weak self] in self?.save() }
     }
 
+    func exportData() -> Data? {
+        try? JSONEncoder().encode(snapshot)
+    }
+
+    func importData(_ data: Data) {
+        guard let imported = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
+        snapshot = imported
+        save()
+    }
+
     func flush() {
         debouncer.flush()
     }

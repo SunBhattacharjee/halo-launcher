@@ -1,0 +1,23 @@
+import Foundation
+
+struct PanelNotice: Identifiable {
+    let id = UUID()
+    let message: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    static var accessibilityNeeded: PanelNotice {
+        PanelNotice(message: "Copied. Allow Accessibility so Halo can paste for you.", actionTitle: "Open Settings") {
+            Permissions.requestAccessibility()
+            Permissions.openAccessibilitySettings()
+        }
+    }
+}
+
+final class NoticeRelay {
+    var deliver: ((PanelNotice) -> Void)?
+
+    func post(_ notice: PanelNotice) {
+        deliver?(notice)
+    }
+}

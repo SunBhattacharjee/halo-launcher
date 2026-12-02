@@ -39,12 +39,31 @@ extension CharacterSet {
     }()
 }
 
+struct DetectedURL {
+    let url: URL
+    let isExplicit: Bool
+}
+
 enum URLDetector {
     private static let pattern = #"^(https?://)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(/\S*)?$"#
+    private static let fileExtensions: Set<String> = [
+        "js", "ts", "md", "txt", "json", "swift", "py", "rb", "png", "jpg", "jpeg",
+        "gif", "pdf", "zip", "html", "css", "yml", "yaml", "sh", "plist"
+    ]
 
-    static func url(from text: String) -> URL? {
+    static func detect(_ text: String) -> DetectedURL? {
         guard !text.contains(" "), text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil else { return nil }
         let lowered = text.lowercased()
-        return URL(string: lowered.hasPrefix("http://") || lowered.hasPrefix("https://") ? text : "https://\(text)")
+        let hasScheme = lowered.hasPrefix("http://") || lowered.hasPrefix("https://")
+        let isExplicit = hasScheme || lowered.hasPrefix("www.")
+        if !isExplicit && fileExtensions.contains(lastExtension(of: lowered)) { return nil }
+        guard let url = URL(string: hasScheme ? text : "https://\(text)") else { return nil }
+        return DetectedURL(url: url, isExplicit: isExplicit)
+    }
+
+    private static func lastExtension(of text: String) -> String {
+        let host = text.split(separator: "/", maxSplits: 1).first.map(String.init) ?? text
+        let name = host.split(separator: ":").first.map(String.init) ?? host
+        return name.split(separator: ".").last.map(String.init) ?? ""
     }
 }

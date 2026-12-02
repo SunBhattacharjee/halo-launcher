@@ -5,6 +5,7 @@ final class ClipboardProvider: ResultProvider {
     var isEnabled: Bool { FeatureFlags.isEnabled(.clipboard) }
     private let store: ClipboardStore
     private let paster: ClipboardPaster
+    private let notify: (PanelNotice) -> Void
     private let keywords: Set<String> = ["clip", "clipboard", "cb"]
     private let limit = 100
 
@@ -14,9 +15,10 @@ final class ClipboardProvider: ResultProvider {
         return formatter
     }()
 
-    init(store: ClipboardStore, paster: ClipboardPaster) {
+    init(store: ClipboardStore, paster: ClipboardPaster, notify: @escaping (PanelNotice) -> Void) {
         self.store = store
         self.paster = paster
+        self.notify = notify
     }
 
     func results(for query: Query) -> [ResultItem] {
@@ -60,17 +62,26 @@ final class ClipboardProvider: ResultProvider {
             icon: icon(for: clip),
             category: .clipboard,
             score: score,
-            primary: ResultAction(title: "Paste") { paster.paste(clip) },
-            alternate: ResultAction(title: isText ? "Paste as Plain Text" : "Copy") {
-                if isText {
-                    paster.paste(clip, plainText: true)
-                } else {
-                    paster.copy(clip)
-                }
-            },
+            primary: pasteAction("Paste", paste: { paster.paste(clip) }, copy: { paster.copy(clip) }),
+            alternate: isText
+                ? pasteAction("Paste as Plain Text", paste: { paster.paste(clip, plainText: true) }, copy: { paster.copy(clip, plainText: true) })
+                : ResultAction(title: "Copy") { paster.copy(clip) },
             learnsFromUsage: false,
             deleteAction: { store.remove(id: clip.id) }
         )
+    }
+
+    private func pasteAction(_ title: String, paste: @escaping () -> Void, copy: @escaping () -> Void) -> ResultAction {
+        let paster = self.paster
+        let notify = self.notify
+        return ResultAction(title: title, dismissCheck: { paster.canAutoPaste }) {
+            if paster.canAutoPaste {
+                paste()
+            } else {
+                copy()
+                notify(.accessibilityNeeded)
+            }
+        }
     }
 
     private func subtitle(for clip: ClipboardItem) -> String {

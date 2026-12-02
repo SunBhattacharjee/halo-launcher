@@ -19,6 +19,7 @@ enum ResultCategory: Int {
 struct ResultAction {
     let title: String
     var dismissesPanel = true
+    var dismissCheck: (() -> Bool)? = nil
     let perform: () -> Void
 }
 

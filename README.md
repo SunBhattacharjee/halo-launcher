@@ -88,15 +88,15 @@ How it stays fast:
 The foundations are in place but switched off:
 
 ```bash
-defaults write com.example.halo feature.fileSearch -bool YES
+defaults write com.sunbhattacharjee.halo feature.fileSearch -bool YES
 ```
 
 ```bash
-defaults write com.example.halo feature.snippets -bool YES
+defaults write com.sunbhattacharjee.halo feature.snippets -bool YES
 ```
 
 ```bash
-defaults write com.example.halo feature.contextSearch -bool YES
+defaults write com.sunbhattacharjee.halo feature.contextSearch -bool YES
 ```
 
 - **File search:** fuzzy matching over a directory walk, with no index. Trigger it with `f <name>`.
@@ -104,6 +104,8 @@ defaults write com.example.halo feature.contextSearch -bool YES
 - **Context search:** a hotkey (⌃⌥Space) reads the selected text through Accessibility and opens Halo pre-filled with it.
 
 ## Notes
+
+- **Upgrading from 0.1.0:** the app ID changed to `com.sunbhattacharjee.halo`. Settings migrate automatically, but grant Accessibility again, and if you used Launch at login, remove the old Halo entry under System Settings › General › Login Items before turning it back on in Halo.
 
 - The app is not sandboxed, because Accessibility, Apple Events and private frameworks require that. Distribute it with Developer ID signing and notarization, not through the App Store.
 - Brightness on built-in displays uses the private DisplayServices framework, with media keys as the fallback. External monitors (DDC) are not supported yet.

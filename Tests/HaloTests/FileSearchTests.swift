@@ -8,7 +8,7 @@ final class FileSearchTests: XCTestCase {
 
     func testPatternIgnoresSpacesAndEscapesWildcards() {
         XCTAssertEqual(SpotlightFileSearch.pattern(for: "a b"), "*a*b*")
-        XCTAssertEqual(SpotlightFileSearch.pattern(for: "a*?"), "*a*\\*\\?*")
+        XCTAssertEqual(SpotlightFileSearch.pattern(for: "a*?"), "*a*\\**\\?*")
     }
 
     func testRankPrefersStrongerMatchesThenShorterNames() {

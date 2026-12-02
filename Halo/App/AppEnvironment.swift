@@ -38,7 +38,7 @@ final class AppEnvironment {
                 SnippetsProvider(store: snippetStore, paster: paster, notify: notify),
                 webSearch
             ],
-            asyncProviders: [FileSearchProvider()],
+            asyncProviders: [FileSearchProvider(preferences: preferences, notify: notify)],
             usage: usage
         )
         webSearch.builtInKeywords = { [weak engine] in engine?.builtInKeywords() ?? [] }

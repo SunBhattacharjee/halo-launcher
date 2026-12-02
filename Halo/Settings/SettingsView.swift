@@ -10,6 +10,8 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             WebSearchSettingsView(preferences: environment.preferences, isBuiltInKeyword: environment.isBuiltInKeyword)
                 .tabItem { Label("Web Search", systemImage: "globe") }
+            SearchSettingsView(preferences: environment.preferences)
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }
             ClipboardSettingsView(preferences: environment.preferences, store: environment.clipboardStore)
                 .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
             PermissionsSettingsView()
@@ -202,6 +204,57 @@ struct WebSearchEngineRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+struct SearchSettingsView: View {
+    @ObservedObject var preferences: Preferences
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Search files with “f” or “find”", isOn: $preferences.fileSearchEnabled)
+            } footer: {
+                Text("Type f, a space, then part of a file name. Halo uses your Mac's Spotlight index and doesn't store an index of its own.")
+                    .foregroundStyle(.secondary)
+            }
+            Section("Folders") {
+                ForEach(preferences.fileSearchFolders, id: \.self) { path in
+                    HStack {
+                        Image(nsImage: IconCache.shared.icon(forPath: path))
+                            .resizable()
+                            .frame(width: 16, height: 16)
+                        Text((path as NSString).abbreviatingWithTildeInPath)
+                        Spacer()
+                        Button {
+                            preferences.fileSearchFolders.removeAll { $0 == path }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                HStack {
+                    Button("Add Folder…", action: addFolder)
+                    Spacer()
+                    Button("Restore Defaults") {
+                        preferences.fileSearchFolders = Preferences.defaultFileSearchFolders
+                    }
+                }
+            }
+            .disabled(!preferences.fileSearchEnabled)
+        }
+        .formStyle(.grouped)
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        let added = panel.urls.map(\.path).filter { !preferences.fileSearchFolders.contains($0) }
+        preferences.fileSearchFolders.append(contentsOf: added)
     }
 }
 

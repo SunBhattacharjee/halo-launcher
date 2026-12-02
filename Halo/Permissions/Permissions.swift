@@ -15,6 +15,10 @@ enum Permissions {
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     }
 
+    static func openFilesAndFoldersSettings() {
+        open("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
+    }
+
     static func openAutomationSettings() {
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
     }

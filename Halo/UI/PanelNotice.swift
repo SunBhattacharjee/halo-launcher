@@ -6,6 +6,16 @@ struct PanelNotice: Identifiable {
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 
+    static func folderAccessNeeded(_ folders: [String]) -> PanelNotice {
+        PanelNotice(message: "Allow Halo to search \(folders.joined(separator: ", ")).", actionTitle: "Open Settings") {
+            Permissions.openFilesAndFoldersSettings()
+        }
+    }
+
+    static var noFileSearchFolders: PanelNotice {
+        PanelNotice(message: "No folders to search. Add one in Halo Settings › Search.")
+    }
+
     static var accessibilityNeeded: PanelNotice {
         PanelNotice(message: "Copied. Allow Accessibility so Halo can paste for you.", actionTitle: "Open Settings") {
             Permissions.requestAccessibility()

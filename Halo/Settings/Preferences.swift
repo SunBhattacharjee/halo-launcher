@@ -11,6 +11,8 @@ final class Preferences: ObservableObject {
     @Published var clipboardHistoryLimit: Int { didSet { save(clipboardHistoryLimit, .clipboardHistoryLimit) } }
     @Published var ignoredClipboardApps: [String] { didSet { save(ignoredClipboardApps, .ignoredClipboardApps) } }
     @Published var webSearchEngines: [WebSearchEngine] { didSet { save(webSearchEngines, .webSearchEngines) } }
+    @Published var fileSearchEnabled: Bool { didSet { save(fileSearchEnabled, .fileSearchEnabled) } }
+    @Published var fileSearchFolders: [String] { didSet { save(fileSearchFolders, .fileSearchFolders) } }
 
     private enum Key: String {
         case launcherHotkey
@@ -20,6 +22,8 @@ final class Preferences: ObservableObject {
         case clipboardHistoryLimit
         case ignoredClipboardApps
         case webSearchEngines
+        case fileSearchEnabled
+        case fileSearchFolders
     }
 
     static let defaultIgnoredApps = [
@@ -30,6 +34,11 @@ final class Preferences: ObservableObject {
         "com.apple.Passwords"
     ]
 
+    static var defaultFileSearchFolders: [String] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return ["Desktop", "Documents", "Downloads"].map { home.appendingPathComponent($0).path }
+    }
+
     private init() {
         launcherHotkey = Self.load(.launcherHotkey) ?? .optionSpace
         clipboardHotkey = Self.load(.clipboardHotkey) ?? .optionCommandC
@@ -38,6 +47,8 @@ final class Preferences: ObservableObject {
         clipboardHistoryLimit = Self.load(.clipboardHistoryLimit) ?? 200
         ignoredClipboardApps = Self.load(.ignoredClipboardApps) ?? Self.defaultIgnoredApps
         webSearchEngines = Self.load(.webSearchEngines) ?? WebSearchEngine.defaults
+        fileSearchEnabled = Self.load(.fileSearchEnabled) ?? true
+        fileSearchFolders = Self.load(.fileSearchFolders) ?? Self.defaultFileSearchFolders
     }
 
     func snapshot() -> PreferencesSnapshot {
@@ -48,7 +59,9 @@ final class Preferences: ObservableObject {
             clipboardEnabled: clipboardEnabled,
             clipboardHistoryLimit: clipboardHistoryLimit,
             ignoredClipboardApps: ignoredClipboardApps,
-            webSearchEngines: webSearchEngines
+            webSearchEngines: webSearchEngines,
+            fileSearchEnabled: fileSearchEnabled,
+            fileSearchFolders: fileSearchFolders
         )
     }
 
@@ -60,6 +73,12 @@ final class Preferences: ObservableObject {
         clipboardHistoryLimit = snapshot.clipboardHistoryLimit
         ignoredClipboardApps = snapshot.ignoredClipboardApps
         webSearchEngines = snapshot.webSearchEngines
+        if let enabled = snapshot.fileSearchEnabled {
+            fileSearchEnabled = enabled
+        }
+        if let folders = snapshot.fileSearchFolders {
+            fileSearchFolders = folders
+        }
     }
 
     private static func load<T: Decodable>(_ key: Key) -> T? {

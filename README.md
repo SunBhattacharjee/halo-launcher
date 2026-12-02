@@ -58,6 +58,9 @@ brew install xcodegen && xcodegen generate && open Halo.xcodeproj
 | `default browser`, `default browser fire` | Change the default browser |
 | `displays`, `sound`, `battery` | Open a System Settings pane |
 | `clip invoice` | Search clipboard history from the main bar |
+| `f report`, `find budget` | Search file names in your chosen folders (via Spotlight) |
+
+Keywords followed by a space (`clip`, `snip`, `f`/`find`, and web search keywords such as `g`) show only that feature's results. Without the space, they search everything as usual.
 
 ## Architecture
 
@@ -83,13 +86,9 @@ How it stays fast:
 - **App icons are preloaded** in the background, and image thumbnails go through ImageIO.
 - **Ranking:** fuzzy score, plus frequency and recency, plus learned query-to-result picks.
 
-## Features behind flags (not in v1)
+## Features behind flags
 
 The foundations are in place but switched off:
-
-```bash
-defaults write com.sunbhattacharjee.halo feature.fileSearch -bool YES
-```
 
 ```bash
 defaults write com.sunbhattacharjee.halo feature.snippets -bool YES
@@ -99,7 +98,6 @@ defaults write com.sunbhattacharjee.halo feature.snippets -bool YES
 defaults write com.sunbhattacharjee.halo feature.contextSearch -bool YES
 ```
 
-- **File search:** fuzzy matching over a directory walk, with no index. Trigger it with `f <name>`.
 - **Snippets:** store, provider and a `TextExpander` protocol. Search with `snip <name>`. There is no editor UI or keystroke expansion yet.
 - **Context search:** a hotkey (⌃⌥Space) reads the selected text through Accessibility and opens Halo pre-filled with it.
 

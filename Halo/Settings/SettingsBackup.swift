@@ -8,6 +8,8 @@ struct PreferencesSnapshot: Codable {
     var clipboardHistoryLimit: Int
     var ignoredClipboardApps: [String]
     var webSearchEngines: [WebSearchEngine]
+    var fileSearchEnabled: Bool?
+    var fileSearchFolders: [String]?
 }
 
 struct SettingsBackup: Codable {

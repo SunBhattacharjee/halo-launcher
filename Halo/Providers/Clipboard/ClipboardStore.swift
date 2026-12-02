@@ -12,14 +12,16 @@ final class ClipboardStore {
     }
 
     let imagesDirectory: URL
-    private var keys: [UUID: SearchKey] = [:]
+    private let textIndex = TextIndex<UUID>()
     private let debouncer = Debouncer(delay: 1)
     private let ioQueue = DispatchQueue(label: "halo.clipboard.io", qos: .utility)
+    private let indexQueue = DispatchQueue(label: "halo.clipboard.index", qos: .utility)
 
     init(limit: Int) {
         self.limit = limit
         imagesDirectory = AppPaths.directory("ClipboardImages")
         items = JSONFile.read([ClipboardItem].self, from: Self.fileURL) ?? []
+        prepareSearch(for: items)
     }
 
     func add(_ item: ClipboardItem) {
@@ -32,6 +34,7 @@ final class ClipboardStore {
             items.insert(existing, at: 0)
         } else {
             items.insert(item, at: 0)
+            prepareSearch(for: [item])
         }
         trim()
         scheduleSave()
@@ -63,11 +66,8 @@ final class ClipboardStore {
         scheduleSave()
     }
 
-    func searchKey(for item: ClipboardItem) -> SearchKey {
-        if let key = keys[item.id] { return key }
-        let key = SearchKey(String(item.searchableText.prefix(400)))
-        keys[item.id] = key
-        return key
+    func matches(_ item: ClipboardItem, term: Data) -> Bool {
+        textIndex.contains(term, id: item.id) { item.searchableText }
     }
 
     func imageURL(for name: String) -> URL {
@@ -88,6 +88,15 @@ final class ClipboardStore {
         debouncer.flush()
     }
 
+    private func prepareSearch(for items: [ClipboardItem]) {
+        let index = textIndex
+        indexQueue.async {
+            for item in items {
+                index.prepare(id: item.id, text: item.searchableText)
+            }
+        }
+    }
+
     private func trim() {
         while items.count > limit, let index = items.lastIndex(where: { !$0.isPinned }) {
             discard(items.remove(at: index))
@@ -95,7 +104,7 @@ final class ClipboardStore {
     }
 
     private func discard(_ item: ClipboardItem) {
-        keys[item.id] = nil
+        textIndex.invalidate(item.id)
         guard let name = item.imageName else { return }
         let url = imageURL(for: name)
         ioQueue.async {

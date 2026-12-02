@@ -6,7 +6,7 @@ final class ClipboardProvider: ResultProvider {
     private let store: ClipboardStore
     private let paster: ClipboardPaster
     private let notify: (PanelNotice) -> Void
-    private let keywords: Set<String> = ["clip", "clipboard", "cb"]
+    let routedKeywords = ReservedKeywords.clipboard
     private let limit = 100
 
     private static let relativeFormatter: RelativeDateTimeFormatter = {
@@ -32,22 +32,21 @@ final class ClipboardProvider: ResultProvider {
         return items
     }
 
-    private func searchTerm(for query: Query) -> [UInt8]? {
+    private func searchTerm(for query: Query) -> Data? {
         switch query.mode {
         case .clipboard:
-            return query.folded
-        case .all where keywords.contains(query.keyword):
-            return SearchKey.fold(query.remainder)
+            return Data(query.folded)
+        case .all where routedKeywords.contains(query.keyword):
+            return TextIndex<UUID>.term(query.remainder)
         default:
             return nil
         }
     }
 
-    private func score(_ clip: ClipboardItem, term: [UInt8], index: Int) -> Double? {
+    private func score(_ clip: ClipboardItem, term: Data, index: Int) -> Double? {
         let recency = 3000 - Double(index)
         let pinBonus = clip.isPinned ? 1000.0 : 0
-        if term.isEmpty { return recency + pinBonus }
-        guard FuzzyMatcher.contains(term, in: store.searchKey(for: clip).bytes) else { return nil }
+        guard term.isEmpty || store.matches(clip, term: term) else { return nil }
         return recency + pinBonus
     }
 

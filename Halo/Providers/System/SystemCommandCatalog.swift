@@ -43,7 +43,7 @@ enum SystemCommandCatalog {
     private static var network: [SystemCommand] {
         [
             SystemCommand(id: "wifi-on", title: "Turn Wi-Fi On", symbol: "wifi", keywords: ["wifi on", "enable wifi"], subtitle: WiFi.statusText) { WiFi.setPower(true) },
-            SystemCommand(id: "wifi-off", title: "Turn Wi-Fi Off", symbol: "wifi.slash", keywords: ["wifi off", "disable wifi"], subtitle: WiFi.statusText) { WiFi.setPower(false) }
+            SystemCommand(id: "wifi-off", title: "Turn Wi-Fi Off", symbol: "wifi.slash", keywords: ["wifi off", "disable wifi"], disruptive: true, subtitle: WiFi.statusText) { WiFi.setPower(false) }
         ]
     }
 
@@ -90,7 +90,7 @@ enum SystemCommandCatalog {
 
     private static var halo: [SystemCommand] {
         [
-            SystemCommand(id: "quit-halo", title: "Quit Halo", symbol: "power.circle", keywords: ["exit halo"]) { NSApp.terminate(nil) }
+            SystemCommand(id: "quit-halo", title: "Quit Halo", symbol: "power.circle", keywords: ["exit halo"], disruptive: true) { NSApp.terminate(nil) }
         ]
     }
 }

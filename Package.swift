@@ -17,6 +17,11 @@ let package = Package(
                 .linkedFramework("AudioToolbox"),
                 .linkedFramework("ServiceManagement")
             ]
+        ),
+        .testTarget(
+            name: "HaloTests",
+            dependencies: ["Halo"],
+            path: "Tests/HaloTests"
         )
     ]
 )

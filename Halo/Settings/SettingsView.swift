@@ -8,7 +8,7 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsView(preferences: environment.preferences, hotkeyStatus: environment.hotkeyStatus, usage: environment.usage)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            WebSearchSettingsView(preferences: environment.preferences)
+            WebSearchSettingsView(preferences: environment.preferences, isBuiltInKeyword: environment.isBuiltInKeyword)
                 .tabItem { Label("Web Search", systemImage: "globe") }
             ClipboardSettingsView(preferences: environment.preferences, store: environment.clipboardStore)
                 .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
@@ -137,12 +137,13 @@ struct BackupSettingsSection: View {
 
 struct WebSearchSettingsView: View {
     @ObservedObject var preferences: Preferences
+    let isBuiltInKeyword: (String) -> Bool
 
     var body: some View {
         Form {
             Section {
                 ForEach($preferences.webSearchEngines) { $engine in
-                    WebSearchEngineRow(engine: $engine) { remove(engine.id) }
+                    WebSearchEngineRow(engine: $engine, isBuiltIn: isBuiltInKeyword(engine.keyword)) { remove(engine.id) }
                 }
             } header: {
                 Text("Type a keyword, a space, then your search. Use {query} in the URL.")
@@ -171,6 +172,7 @@ struct WebSearchSettingsView: View {
 
 struct WebSearchEngineRow: View {
     @Binding var engine: WebSearchEngine
+    let isBuiltIn: Bool
     let onDelete: () -> Void
 
     var body: some View {
@@ -193,6 +195,11 @@ struct WebSearchEngineRow: View {
             TextField("URL", text: $engine.urlTemplate, prompt: Text("https://example.com/search?q={query}"))
                 .labelsHidden()
                 .font(.system(.caption, design: .monospaced))
+            if isBuiltIn {
+                Text("“\(engine.keyword)” is a built-in Halo keyword, so this search won't trigger. Pick another keyword.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
         }
         .padding(.vertical, 2)
     }

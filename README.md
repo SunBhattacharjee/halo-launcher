@@ -1,18 +1,27 @@
 # Halo
 
-A native macOS launcher in the spirit of Alfred and Spotlight. It is built to be instant: everything typed is matched in memory on every keystroke, with no indexing service in between.
+A native macOS launcher in the spirit of Alfred and Spotlight. It is built to be instant: apps, commands and clipboard history are matched in memory on every keystroke, and file search uses your Mac's existing Spotlight index. Halo keeps no index of its own.
+
+## Install
+
+1. Download `Halo.dmg` from the latest [release](https://github.com/SunBhattacharjee/halo-launcher/releases).
+2. Open it and drag Halo into Applications. To update, quit Halo first and choose **Replace**.
+3. Open Halo. Builds aren't notarized yet, so macOS blocks the first launch: open **System Settings › Privacy & Security** and click **Open Anyway**. Or run:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Halo.app
+```
+
+4. Turn on **Accessibility** for Halo when asked. It's needed to paste from clipboard history, send media keys and read selected text. Because builds aren't signed with a Developer ID, macOS asks again after every update.
+5. Press **⌥Space**.
 
 ## Build
 
 ### Without Xcode (GitHub Actions)
 
-Every push builds `Halo.dmg` on a GitHub macOS runner. Download it from the run's **Halo-dmg** artifact under the **Actions** tab, or from **Releases** for tagged versions (`git tag v0.1.0 && git push origin v0.1.0` publishes one).
+Every push runs the unit tests and builds `Halo.dmg` on a GitHub macOS runner. Download it from the run's **Halo-dmg** artifact under the **Actions** tab.
 
-Open the DMG and drag Halo into Applications. Builds are not notarized, so the first launch is blocked: open **System Settings › Privacy & Security** and click **Open Anyway**, or run:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/Halo.app
-```
+To publish a release, go to **Releases › Draft a new release**, create a tag such as `v0.2.0` targeting `main`, and publish. The tag build attaches `Halo.dmg` to the release automatically.
 
 ### Locally with Command Line Tools only
 
@@ -25,6 +34,14 @@ xcode-select --install
 ```
 
 Builds are ad-hoc signed, so macOS asks for Accessibility again after each new build. To keep the permission across builds, create a self-signed code-signing certificate in Keychain Access and pass its name as `SIGN_IDENTITY="Halo Dev" ./scripts/build-app.sh`.
+
+### Tests
+
+```bash
+swift test
+```
+
+Unit tests live in `Tests/HaloTests` and cover query parsing, fuzzy matching, keyword routing, full-text search, file search patterns, URL detection, command scoring and settings backups.
 
 ### With Xcode (optional)
 
@@ -42,7 +59,7 @@ brew install xcodegen && xcodegen generate && open Halo.xcodeproj
 | Alternate action (Reveal in Finder, paste as plain text) | ⌘↩ |
 | Run result N | ⌘1 … ⌘9 |
 | Autocomplete | Tab |
-| Delete clipboard item | ⌘⌫ |
+| Delete clipboard item | ⌘⌫ (in clipboard results) |
 | Clear the query, or close | Esc |
 
 ### Query examples
@@ -60,28 +77,59 @@ brew install xcodegen && xcodegen generate && open Halo.xcodeproj
 | `clip invoice` | Search clipboard history from the main bar |
 | `f report`, `find budget` | Search file names in your chosen folders (via Spotlight) |
 
-Keywords followed by a space (`clip`, `snip`, `f`/`find`, and web search keywords such as `g`) show only that feature's results. Without the space, they search everything as usual.
+Keywords followed by a space (`clip`, `f`/`find`, and web search keywords such as `g`) show only that feature's results. Without the space, they search everything as usual, so `f` alone still finds apps.
+
+Clipboard search covers the full text of each item, and ignores accents and capitals.
+
+## Settings
+
+Open **Settings…** from the menu bar icon (or ⌘, while its menu is open).
+
+| Tab | What's there |
+|---|---|
+| General | Hotkeys, Launch at login, and **Backup**: Export Settings… / Import Settings… to move settings between Macs (clipboard history is never exported) |
+| Web Search | Add, edit or disable keyword searches and choose fallbacks. Halo warns if a keyword is already used by a built-in feature |
+| Search | Turn file search on or off and choose which folders it covers (Desktop, Documents and Downloads by default) |
+| Clipboard | History on/off, how many items to keep, apps to ignore, Clear History |
+| Permissions | Accessibility status, plus shortcuts to Automation settings |
+
+If a hotkey you pick is already used by macOS (for example ⌘Space while Spotlight still has it) or by another app, Halo keeps your previous hotkey and shows the reason in red.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| Accessibility | Pasting from clipboard history, media keys, reading selected text |
+| Automation (System Events, Finder) | Shut Down, Restart, Log Out, Dark Mode, Empty Trash, Eject. macOS asks the first time you run one |
+| Files and Folders | File search in Desktop, Documents and Downloads. If access is denied, Halo shows a notice with a shortcut to the right setting |
+
+## Where data lives
+
+- **Settings:** the `com.sunbhattacharjee.halo` preferences domain.
+- **Clipboard history, images and learned rankings:** `~/Library/Application Support/Halo/`.
 
 ## Architecture
 
 ```
 Halo/
   App/            Composition root (AppEnvironment), menu bar, app delegate
-  Core/           Query, ResultItem, providers protocol, FuzzyMatcher, QueryEngine, UsageStore, storage helpers
+  Core/           Query, ResultItem, provider protocols, KeywordRouter, FuzzyMatcher, TextIndex, QueryEngine, UsageStore, storage helpers
   UI/             Nonactivating NSPanel, SwiftUI views, view model, icon cache
   Hotkeys/        Carbon global hotkeys
   Providers/      One folder per feature; each implements ResultProvider or AsyncResultProvider
   SystemControl/  Brightness, volume, power, Wi-Fi, appearance, Finder, default browser, settings panes
   Settings/       Preferences and the Settings window
-  Permissions/    Accessibility and Automation helpers
+  Permissions/    Accessibility, Automation and Files and Folders helpers
+Tests/HaloTests/  Unit tests for the pure logic
 ```
 
-To add a feature, write a provider and register it in `AppEnvironment`.
+To add a feature, write a provider and register it in `AppEnvironment`. To give it a keyword like `clip`, list it in `ReservedKeywords` and return it from the provider's `routedKeywords`; the query engine then sends `keyword …` queries only to that provider.
 
 How it stays fast:
 
 - **Synchronous providers** (apps, system commands, web, clipboard) run on the main thread and match against pre-folded byte arrays, which takes microseconds per keystroke.
-- **Async providers** (file search) run in the background, can be cancelled, and merge in when they finish. They never block typing.
+- **Async providers** (file search) run in the background, can be cancelled, and merge in when they finish. They never block typing. File search waits 80 ms after you stop typing, asks Spotlight for exact name matches first, and only then falls back to scattered-letter matches.
+- **Clipboard full-text search** is prepared on a background queue when items are loaded or copied.
 - **The panel is created once and prewarmed at launch.** Showing it is only `orderFront`, with no window animations.
 - **App icons are preloaded** in the background, and image thumbnails go through ImageIO.
 - **Ranking:** fuzzy score, plus frequency and recency, plus learned query-to-result picks.
@@ -103,6 +151,7 @@ defaults write com.sunbhattacharjee.halo feature.contextSearch -bool YES
 
 ## Notes
 
+- **Roadmap and bugs:** tracked as [GitHub issues](https://github.com/SunBhattacharjee/halo-launcher/issues), labelled by priority.
 - **Upgrading from 0.1.0:** the app ID changed to `com.sunbhattacharjee.halo`. Settings migrate automatically, but grant Accessibility again, and if you used Launch at login, remove the old Halo entry under System Settings › General › Login Items before turning it back on in Halo.
 
 - The app is not sandboxed, because Accessibility, Apple Events and private frameworks require that. Distribute it with Developer ID signing and notarization, not through the App Store.

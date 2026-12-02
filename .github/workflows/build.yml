@@ -27,6 +27,12 @@ jobs:
       - name: Unit tests
         run: swift test
 
+      - name: Import signing certificate
+        env:
+          HALO_SIGNING_CERT: ${{ secrets.HALO_SIGNING_CERT }}
+          HALO_SIGNING_CERT_PASSWORD: ${{ secrets.HALO_SIGNING_CERT_PASSWORD }}
+        run: ./scripts/import-signing-cert.sh
+
       - name: Build Halo.app
         run: ./scripts/build-app.sh
 

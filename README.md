@@ -12,7 +12,7 @@ A native macOS launcher in the spirit of Alfred and Spotlight. It is built to be
 xattr -dr com.apple.quarantine /Applications/Halo.app
 ```
 
-4. Turn on **Accessibility** for Halo when asked. It's needed to paste from clipboard history, send media keys and read selected text. Because builds aren't signed with a Developer ID, macOS asks again after every update.
+4. Turn on **Accessibility** for Halo when asked (on macOS 26 it's called **Device Control and Data Access**). It's needed to paste from clipboard history, send media keys and read selected text. If the switch is on but pasting still asks for permission, remove Halo from that list with **–**, reopen Halo and turn it on again.
 5. Press **⌥Space**.
 
 ## Build
@@ -33,7 +33,18 @@ xcode-select --install
 ./scripts/make-dmg.sh && open build/Halo.dmg
 ```
 
-Builds are ad-hoc signed, so macOS asks for Accessibility again after each new build. To keep the permission across builds, create a self-signed code-signing certificate in Keychain Access and pass its name as `SIGN_IDENTITY="Halo Dev" ./scripts/build-app.sh`.
+Local builds are ad-hoc signed unless you pass a certificate: `SIGN_IDENTITY="Halo Dev" ./scripts/build-app.sh`.
+
+### Stable signing (keeps Accessibility across updates)
+
+macOS ties Accessibility permission to the app's signature. CI signs every build with the same self-signed "Halo Dev" certificate when two repository secrets are set, so the permission survives updates:
+
+| Secret | Value |
+|---|---|
+| `HALO_SIGNING_CERT` | The exported `.p12` certificate, base64-encoded |
+| `HALO_SIGNING_CERT_PASSWORD` | The password chosen when exporting it |
+
+Without the secrets, builds are ad-hoc signed and Accessibility must be granted again after each update. This doesn't remove the "Open Anyway" step; that needs a paid Developer ID and notarization (#24).
 
 ### Tests
 

@@ -31,6 +31,9 @@ struct GeneralSettingsView: View {
             Section {
                 HotkeyPicker(title: "Open Halo", selection: $preferences.launcherHotkey, presets: Hotkey.launcherPresets, error: hotkeyStatus.error(for: .launcher))
                 HotkeyPicker(title: "Clipboard History", selection: $preferences.clipboardHotkey, presets: Hotkey.clipboardPresets, error: hotkeyStatus.error(for: .clipboard))
+                if FeatureFlags.isEnabled(.contextSearch) {
+                    HotkeyPicker(title: "Context Search", selection: $preferences.contextHotkey, presets: Hotkey.contextPresets, error: hotkeyStatus.error(for: .context))
+                }
             } header: {
                 Text("Hotkeys")
             } footer: {

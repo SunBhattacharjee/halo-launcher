@@ -11,13 +11,17 @@ final class SettingsWindowPresenter {
     func prepareToShow() {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.bringToFront()
-        }
+        bringToFront(attempt: 0)
     }
 
-    private func bringToFront() {
-        guard let window = settingsWindow else { return }
+    private func bringToFront(attempt: Int) {
+        guard let window = settingsWindow else {
+            guard attempt < 20 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                self?.bringToFront(attempt: attempt + 1)
+            }
+            return
+        }
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         observeClose(of: window)

@@ -74,11 +74,12 @@ final class SearchViewModel: ObservableObject {
         if item.learnsFromUsage {
             usage.record(id: item.id, query: query)
         }
-        if action.dismissesPanel {
+        let dismisses = action.dismissCheck?() ?? action.dismissesPanel
+        if dismisses {
             onDismiss?()
         }
         action.perform()
-        if !action.dismissesPanel {
+        if !dismisses {
             refresh()
         }
     }

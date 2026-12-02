@@ -4,6 +4,7 @@ final class ClipboardPaster {
     private let store: ClipboardStore
     private let monitor: ClipboardMonitor
     private let pasteboard = NSPasteboard.general
+    private var tiffProvider: TIFFDataProvider?
 
     init(store: ClipboardStore, monitor: ClipboardMonitor) {
         self.store = store
@@ -57,13 +58,26 @@ final class ClipboardPaster {
             guard let name = item.imageName, let png = try? Data(contentsOf: store.imageURL(for: name)) else { return }
             let entry = NSPasteboardItem()
             entry.setData(png, forType: .png)
-            if let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation {
-                entry.setData(tiff, forType: .tiff)
-            }
+            let provider = TIFFDataProvider(png: png)
+            tiffProvider = provider
+            entry.setDataProvider(provider, forTypes: [.tiff])
             pasteboard.writeObjects([entry])
         case .files:
             let urls = (item.filePaths ?? []).map { NSURL(fileURLWithPath: $0) }
             pasteboard.writeObjects(urls)
         }
+    }
+}
+
+final class TIFFDataProvider: NSObject, NSPasteboardItemDataProvider {
+    private let png: Data
+
+    init(png: Data) {
+        self.png = png
+    }
+
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        guard type == .tiff, let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation else { return }
+        item.setData(tiff, forType: .tiff)
     }
 }

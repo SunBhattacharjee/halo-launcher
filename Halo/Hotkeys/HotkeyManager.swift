@@ -25,6 +25,33 @@ final class HotkeyManager {
         return true
     }
 
+    func isReservedBySystem(_ hotkey: Hotkey) -> Bool {
+        var unmanaged: Unmanaged<CFArray>?
+        guard CopySymbolicHotKeys(&unmanaged) == noErr,
+              let entries = unmanaged?.takeRetainedValue() as? [[String: Any]] else { return false }
+        let cocoaModifiers = Self.cocoaModifiers(for: hotkey.modifiers)
+        return entries.contains { entry in
+            guard (entry[kHISymbolicHotKeyEnabled as String] as? Bool) == true,
+                  let code = entry[kHISymbolicHotKeyCode as String] as? Int,
+                  let modifiers = entry[kHISymbolicHotKeyModifiers as String] as? Int,
+                  UInt32(code) == hotkey.keyCode else { return false }
+            let relevant = UInt32(modifiers)
+            return relevant & Self.carbonMask == hotkey.modifiers || relevant & Self.cocoaMask == cocoaModifiers
+        }
+    }
+
+    private static let carbonMask = UInt32(cmdKey | shiftKey | optionKey | controlKey)
+    private static let cocoaMask: UInt32 = (1 << 17) | (1 << 18) | (1 << 19) | (1 << 20)
+
+    private static func cocoaModifiers(for carbon: UInt32) -> UInt32 {
+        var result: UInt32 = 0
+        if carbon & UInt32(shiftKey) != 0 { result |= 1 << 17 }
+        if carbon & UInt32(controlKey) != 0 { result |= 1 << 18 }
+        if carbon & UInt32(optionKey) != 0 { result |= 1 << 19 }
+        if carbon & UInt32(cmdKey) != 0 { result |= 1 << 20 }
+        return result
+    }
+
     func unregister(id: UInt32) {
         if let reference = references.removeValue(forKey: id) {
             UnregisterEventHotKey(reference)

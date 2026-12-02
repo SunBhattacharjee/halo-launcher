@@ -43,14 +43,15 @@ final class SnippetsProvider: ResultProvider {
 
     private func pasteAction(_ text: String) -> ResultAction {
         let paster = self.paster
-        guard paster.canAutoPaste else {
-            let notify = self.notify
-            return ResultAction(title: "Copy", dismissesPanel: false) {
+        let notify = self.notify
+        return ResultAction(title: "Paste", dismissCheck: { paster.canAutoPaste }) {
+            if paster.canAutoPaste {
+                paster.paste(text: text)
+            } else {
                 paster.copy(text: text)
                 notify(.accessibilityNeeded)
             }
         }
-        return ResultAction(title: "Paste") { paster.paste(text: text) }
     }
 
     private func makeItem(_ snippet: Snippet, score: Double) -> ResultItem {

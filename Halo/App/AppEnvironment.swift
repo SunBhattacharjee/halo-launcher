@@ -93,6 +93,13 @@ final class AppEnvironment {
             return
         }
         guard registeredHotkeys[id] != hotkey else { return }
+        if HotkeyManager.shared.isReservedBySystem(hotkey) {
+            hotkeyStatus.set("\(hotkey.displayString) is used by a macOS shortcut (such as Spotlight). Turn it off in System Settings › Keyboard › Keyboard Shortcuts, or pick another.", for: id)
+            if let previous = registeredHotkeys[id] {
+                revert(previous)
+            }
+            return
+        }
         if HotkeyManager.shared.register(hotkey, id: id.rawValue, handler: action) {
             registeredHotkeys[id] = hotkey
             hotkeyStatus.set(nil, for: id)

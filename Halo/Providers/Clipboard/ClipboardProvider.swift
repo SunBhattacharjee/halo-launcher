@@ -72,14 +72,16 @@ final class ClipboardProvider: ResultProvider {
     }
 
     private func pasteAction(_ title: String, paste: @escaping () -> Void, copy: @escaping () -> Void) -> ResultAction {
-        guard paster.canAutoPaste else {
-            let notify = self.notify
-            return ResultAction(title: "Copy", dismissesPanel: false) {
+        let paster = self.paster
+        let notify = self.notify
+        return ResultAction(title: title, dismissCheck: { paster.canAutoPaste }) {
+            if paster.canAutoPaste {
+                paste()
+            } else {
                 copy()
                 notify(.accessibilityNeeded)
             }
         }
-        return ResultAction(title: title, perform: paste)
     }
 
     private func subtitle(for clip: ClipboardItem) -> String {

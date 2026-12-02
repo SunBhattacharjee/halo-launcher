@@ -108,7 +108,8 @@ enum AppScanner {
         "/Applications",
         "/System/Applications",
         "/System/Library/CoreServices/Applications",
-        "/System/Cryptexes/App/System/Applications"
+        "/System/Cryptexes/App/System/Applications",
+        "/System/Volumes/Preboot/Cryptexes/App/System/Applications"
     ]
     private static let extraApps = ["/System/Library/CoreServices/Finder.app"]
 
@@ -130,7 +131,9 @@ enum AppScanner {
         let path = url.path
         guard path.hasSuffix(".app"), !path.dropLast(4).contains(".app/") else { return false }
         if extraApps.contains(path) { return true }
-        return (rootPaths + [homeApplications]).contains { path.hasPrefix($0 + "/") }
+        let roots = rootPaths + [homeApplications]
+        let candidates = [path, url.resolvingSymlinksInPath().path]
+        return candidates.contains { candidate in roots.contains { candidate.hasPrefix($0 + "/") } }
     }
 
     static func merge(_ entries: [AppEntry]) -> [AppEntry] {

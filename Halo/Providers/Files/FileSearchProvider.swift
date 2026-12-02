@@ -2,30 +2,59 @@ import Foundation
 
 final class FileSearchProvider: AsyncResultProvider {
     let id = "files"
-    var isEnabled: Bool { FeatureFlags.isEnabled(.fileSearch) }
-    private let roots: [URL]
     let routedKeywords = ReservedKeywords.files
-    private let queue = DispatchQueue(label: "halo.file-search", qos: .userInitiated)
+    var isEnabled: Bool { FeatureFlags.isEnabled(.fileSearch) && preferences.fileSearchEnabled }
 
-    init(roots: [URL] = FileSearchProvider.defaultRoots) {
-        self.roots = roots
-    }
+    private let preferences: Preferences
+    private let notify: (PanelNotice) -> Void
+    private let spotlight = SpotlightFileSearch()
+    private let resultLimit = 30
+    private var checkedFolderAccess = false
 
-    static var defaultRoots: [URL] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return ["Desktop", "Documents", "Downloads"].map { home.appendingPathComponent($0) }
+    init(preferences: Preferences, notify: @escaping (PanelNotice) -> Void) {
+        self.preferences = preferences
+        self.notify = notify
     }
 
     func search(_ query: Query, cancellation: CancellationFlag, completion: @escaping ([ResultItem]) -> Void) {
-        guard query.mode == .all, query.hasKeywordSeparator, routedKeywords.contains(query.keyword), !query.remainder.isEmpty else { return }
+        guard KeywordRouter.routes(query, to: self),
+              query.remainder.count >= SpotlightFileSearch.minimumTermLength else {
+            spotlight.cancel()
+            return
+        }
+        checkFolderAccessOnce()
         let term = SearchKey.fold(query.remainder)
-        let roots = self.roots
-        queue.async {
-            let matches = FuzzyFileWalker.search(term: term, roots: roots, cancellation: cancellation)
+        let limit = resultLimit
+        spotlight.search(term: query.remainder, scopes: folders) { urls in
+            guard !cancellation.isCancelled else { return }
+            completion(Self.rank(urls, term: term).prefix(limit).map(Self.makeItem))
+        }
+    }
+
+    private var folders: [URL] {
+        preferences.fileSearchFolders.map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+
+    private func checkFolderAccessOnce() {
+        guard !checkedFolderAccess else { return }
+        checkedFolderAccess = true
+        let folders = self.folders
+        let notify = self.notify
+        DispatchQueue.global(qos: .userInitiated).async {
+            let denied = FolderAccess.deniedFolders(folders)
+            guard !denied.isEmpty else { return }
             DispatchQueue.main.async {
-                guard !cancellation.isCancelled else { return }
-                completion(matches.map(Self.makeItem))
+                notify(.folderAccessNeeded(denied.map(\.lastPathComponent)))
             }
+        }
+    }
+
+    static func rank(_ urls: [URL], term: [UInt8]) -> [FileMatch] {
+        urls.compactMap { url in
+            FuzzyMatcher.score(term, SearchKey(url.lastPathComponent)).map { FileMatch(url: url, score: $0) }
+        }
+        .sorted { lhs, rhs in
+            lhs.score != rhs.score ? lhs.score > rhs.score : lhs.url.lastPathComponent.count < rhs.url.lastPathComponent.count
         }
     }
 
@@ -49,38 +78,16 @@ struct FileMatch {
     let score: Double
 }
 
-enum FuzzyFileWalker {
-    static func search(
-        term: [UInt8],
-        roots: [URL],
-        maxDepth: Int = 6,
-        maxVisited: Int = 60_000,
-        limit: Int = 30,
-        cancellation: CancellationFlag
-    ) -> [FileMatch] {
-        var matches: [FileMatch] = []
-        var visited = 0
-        let options: FileManager.DirectoryEnumerationOptions = [.skipsHiddenFiles, .skipsPackageDescendants]
-        for root in roots {
-            guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil, options: options) else { continue }
-            for case let url as URL in enumerator {
-                visited += 1
-                if visited > maxVisited || (visited % 512 == 0 && cancellation.isCancelled) {
-                    return top(matches, limit: limit)
-                }
-                if enumerator.level > maxDepth {
-                    enumerator.skipDescendants()
-                    continue
-                }
-                if let score = FuzzyMatcher.score(term, SearchKey(url.lastPathComponent)) {
-                    matches.append(FileMatch(url: url, score: score - Double(enumerator.level) * 5))
-                }
+enum FolderAccess {
+    static func deniedFolders(_ folders: [URL]) -> [URL] {
+        folders.filter { folder in
+            guard FileManager.default.fileExists(atPath: folder.path) else { return false }
+            do {
+                _ = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+                return false
+            } catch {
+                return true
             }
         }
-        return top(matches, limit: limit)
-    }
-
-    private static func top(_ matches: [FileMatch], limit: Int) -> [FileMatch] {
-        Array(matches.sorted { $0.score > $1.score }.prefix(limit))
     }
 }

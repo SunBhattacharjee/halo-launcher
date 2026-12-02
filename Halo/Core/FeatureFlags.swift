@@ -15,8 +15,14 @@ enum FeatureFlags {
         switch feature {
         case .appLauncher, .webSearch, .systemCommands, .clipboard:
             return true
-        case .snippets, .fileSearch, .contextSearch:
-            return UserDefaults.standard.bool(forKey: "feature.\(feature.rawValue)")
+        case .fileSearch:
+            return flag(feature, default: true)
+        case .snippets, .contextSearch:
+            return flag(feature, default: false)
         }
+    }
+
+    private static func flag(_ feature: Feature, default value: Bool) -> Bool {
+        UserDefaults.standard.object(forKey: "feature.\(feature.rawValue)") as? Bool ?? value
     }
 }

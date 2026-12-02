@@ -5,6 +5,7 @@ final class ClipboardPaster {
     private let monitor: ClipboardMonitor
     private let pasteboard = NSPasteboard.general
     private var tiffProvider: TIFFDataProvider?
+    private var promisedImage: (png: Data, changeCount: Int)?
 
     init(store: ClipboardStore, monitor: ClipboardMonitor) {
         self.store = store
@@ -37,6 +38,18 @@ final class ClipboardPaster {
         monitor.syncChangeCount()
     }
 
+    func resolvePromisedData() {
+        guard let promised = promisedImage, pasteboard.changeCount == promised.changeCount,
+              let tiff = NSBitmapImageRep(data: promised.png)?.tiffRepresentation else { return }
+        let entry = NSPasteboardItem()
+        entry.setData(promised.png, forType: .png)
+        entry.setData(tiff, forType: .tiff)
+        pasteboard.clearContents()
+        pasteboard.writeObjects([entry])
+        promisedImage = nil
+        tiffProvider = nil
+    }
+
     private func sendPasteKeystroke() {
         guard canAutoPaste else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
@@ -62,6 +75,7 @@ final class ClipboardPaster {
             tiffProvider = provider
             entry.setDataProvider(provider, forTypes: [.tiff])
             pasteboard.writeObjects([entry])
+            promisedImage = (png, pasteboard.changeCount)
         case .files:
             let urls = (item.filePaths ?? []).map { NSURL(fileURLWithPath: $0) }
             pasteboard.writeObjects(urls)

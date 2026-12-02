@@ -13,6 +13,7 @@ final class AppIndex {
     private(set) var entries: [AppEntry] = []
     private var scanned: [AppEntry] = []
     private var discovered: [AppEntry] = []
+    private var spotlightCache: [String: AppEntry] = [:]
     private var lastReload = Date.distantPast
     private var isReloading = false
     private let queue = DispatchQueue(label: "halo.app-index", qos: .userInitiated)
@@ -46,12 +47,24 @@ final class AppIndex {
 
     private func ingest(_ urls: [URL]) {
         queue.async { [weak self] in
-            let entries = AppScanner.entries(for: urls)
-            DispatchQueue.main.async {
-                self?.discovered = entries
-                self?.rebuild()
+            guard let self else { return }
+            var cache: [String: AppEntry] = [:]
+            var fresh: [String] = []
+            for url in urls {
+                if let cached = self.spotlightCache[url.path] {
+                    cache[url.path] = cached
+                } else if let entry = AppScanner.makeEntry(url) {
+                    cache[url.path] = entry
+                    fresh.append(entry.path)
+                }
             }
-            IconCache.shared.preload(paths: entries.map(\.path))
+            self.spotlightCache = cache
+            let entries = AppScanner.merge(urls.compactMap { cache[$0.path] })
+            DispatchQueue.main.async {
+                self.discovered = entries
+                self.rebuild()
+            }
+            IconCache.shared.preload(paths: fresh)
         }
     }
 
@@ -123,10 +136,6 @@ enum AppScanner {
         return merge(entries)
     }
 
-    static func entries(for urls: [URL]) -> [AppEntry] {
-        merge(urls.compactMap(makeEntry))
-    }
-
     static func isUserFacing(_ url: URL) -> Bool {
         let path = url.path
         guard path.hasSuffix(".app"), !path.dropLast(4).contains(".app/") else { return false }
@@ -174,7 +183,7 @@ enum AppScanner {
         }
     }
 
-    private static func makeEntry(_ url: URL) -> AppEntry? {
+    static func makeEntry(_ url: URL) -> AppEntry? {
         let resolved = url.resolvingSymlinksInPath()
         guard FileManager.default.fileExists(atPath: resolved.path) else { return nil }
         let display = FileManager.default.displayName(atPath: url.path)

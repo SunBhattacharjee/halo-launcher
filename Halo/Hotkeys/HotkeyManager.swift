@@ -26,6 +26,7 @@ final class HotkeyManager {
     }
 
     func isReservedBySystem(_ hotkey: Hotkey) -> Bool {
+        if Self.inputSourceShortcuts.contains(hotkey) && Self.keyboardInputSourceCount < 2 { return false }
         var unmanaged: Unmanaged<CFArray>?
         guard CopySymbolicHotKeys(&unmanaged) == noErr,
               let entries = unmanaged?.takeRetainedValue() as? [[String: Any]] else { return false }
@@ -38,6 +39,17 @@ final class HotkeyManager {
             let relevant = UInt32(modifiers)
             return relevant & Self.carbonMask == hotkey.modifiers || relevant & Self.cocoaMask == cocoaModifiers
         }
+    }
+
+    private static let inputSourceShortcuts: Set<Hotkey> = [.controlSpace, .controlOptionSpace]
+
+    private static var keyboardInputSourceCount: Int {
+        let filter = [
+            kTISPropertyInputSourceCategory as String: kTISCategoryKeyboardInputSource as String,
+            kTISPropertyInputSourceIsSelectCapable as String: true
+        ] as CFDictionary
+        guard let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue() else { return 0 }
+        return CFArrayGetCount(list)
     }
 
     private static let carbonMask = UInt32(cmdKey | shiftKey | optionKey | controlKey)

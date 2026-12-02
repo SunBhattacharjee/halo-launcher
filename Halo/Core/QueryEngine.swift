@@ -31,6 +31,14 @@ final class QueryEngine {
         }
     }
 
+    func builtInKeywords() -> Set<String> {
+        let owners: [KeywordRouting] = providers.filter { $0.isEnabled }.map { $0 as KeywordRouting }
+            + asyncProviders.filter { $0.isEnabled }.map { $0 as KeywordRouting }
+        return owners
+            .filter { !$0.usesCustomKeywords }
+            .reduce(into: Set<String>()) { $0.formUnion($1.routedKeywords.union($1.standaloneKeywords)) }
+    }
+
     private func activeProviders(for query: Query) -> (sync: [ResultProvider], async: [AsyncResultProvider]) {
         let enabledSync = providers.filter { $0.isEnabled }
         let enabledAsync = asyncProviders.filter { $0.isEnabled }

@@ -15,11 +15,13 @@ final class ClipboardStore {
     private let textIndex = TextIndex<UUID>()
     private let debouncer = Debouncer(delay: 1)
     private let ioQueue = DispatchQueue(label: "halo.clipboard.io", qos: .utility)
+    private let indexQueue = DispatchQueue(label: "halo.clipboard.index", qos: .utility)
 
     init(limit: Int) {
         self.limit = limit
         imagesDirectory = AppPaths.directory("ClipboardImages")
         items = JSONFile.read([ClipboardItem].self, from: Self.fileURL) ?? []
+        prepareSearch(for: items)
     }
 
     func add(_ item: ClipboardItem) {
@@ -32,6 +34,7 @@ final class ClipboardStore {
             items.insert(existing, at: 0)
         } else {
             items.insert(item, at: 0)
+            prepareSearch(for: [item])
         }
         trim()
         scheduleSave()
@@ -83,6 +86,15 @@ final class ClipboardStore {
 
     func flush() {
         debouncer.flush()
+    }
+
+    private func prepareSearch(for items: [ClipboardItem]) {
+        let index = textIndex
+        indexQueue.async {
+            for item in items {
+                index.prepare(id: item.id, text: item.searchableText)
+            }
+        }
     }
 
     private func trim() {

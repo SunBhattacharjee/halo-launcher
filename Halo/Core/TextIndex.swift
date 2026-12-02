@@ -1,9 +1,10 @@
 import Foundation
 
 final class TextIndex<ID: Hashable> {
-    static var maxLength: Int { 1_000_000 }
+    static var maxLength: Int { 200_000 }
 
     private var folded: [ID: Data] = [:]
+    private let lock = NSLock()
 
     static func term(_ text: String) -> Data {
         Data(SearchKey.fold(text))
@@ -14,12 +15,21 @@ final class TextIndex<ID: Hashable> {
         return foldedText(id: id, text: text).range(of: term) != nil
     }
 
+    func prepare(id: ID, text: String) {
+        guard cached(id) == nil else { return }
+        store(Self.fold(text), for: id)
+    }
+
     func invalidate(_ id: ID) {
+        lock.lock()
         folded[id] = nil
+        lock.unlock()
     }
 
     func removeAll() {
+        lock.lock()
         folded.removeAll()
+        lock.unlock()
     }
 
     static func firstMatchingLine(in text: String, term: Data, maxLength: Int = 140) -> String? {
@@ -31,10 +41,26 @@ final class TextIndex<ID: Hashable> {
         return nil
     }
 
+    private static func fold(_ text: String) -> Data {
+        term(String(text.prefix(maxLength)))
+    }
+
     private func foldedText(id: ID, text: () -> String) -> Data {
-        if let cached = folded[id] { return cached }
-        let value = Self.term(String(text().prefix(Self.maxLength)))
-        folded[id] = value
+        if let value = cached(id) { return value }
+        let value = Self.fold(text())
+        store(value, for: id)
         return value
+    }
+
+    private func cached(_ id: ID) -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        return folded[id]
+    }
+
+    private func store(_ value: Data, for id: ID) {
+        lock.lock()
+        folded[id] = value
+        lock.unlock()
     }
 }

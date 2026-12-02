@@ -34,9 +34,32 @@ final class KeywordRouterTests: XCTestCase {
         XCTAssertFalse(KeywordRouter.routes(Query("clip invoice", mode: .all), to: Silent()))
     }
 
-    func testReservedKeywordsAreCaseInsensitive() {
-        XCTAssertTrue(ReservedKeywords.isReserved("CLIP"))
-        XCTAssertTrue(ReservedKeywords.isReserved("sp+"))
-        XCTAssertFalse(ReservedKeywords.isReserved("g"))
+    private final class StubProvider: ResultProvider {
+        let id: String
+        let isEnabled: Bool
+        let routedKeywords: Set<String>
+        let usesCustomKeywords: Bool
+
+        init(id: String, enabled: Bool, keywords: Set<String>, custom: Bool = false) {
+            self.id = id
+            self.isEnabled = enabled
+            self.routedKeywords = keywords
+            self.usesCustomKeywords = custom
+        }
+
+        func results(for query: Query) -> [ResultItem] { [] }
+    }
+
+    func testBuiltInKeywordsComeFromEnabledProvidersOnly() {
+        let engine = QueryEngine(
+            providers: [
+                StubProvider(id: "clipboard", enabled: true, keywords: ["clip"]),
+                StubProvider(id: "files", enabled: false, keywords: ["f"]),
+                StubProvider(id: "web", enabled: true, keywords: ["g"], custom: true)
+            ],
+            asyncProviders: [],
+            usage: UsageStore()
+        )
+        XCTAssertEqual(engine.builtInKeywords(), ["clip"])
     }
 }

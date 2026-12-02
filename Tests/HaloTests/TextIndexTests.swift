@@ -30,6 +30,14 @@ final class TextIndexTests: XCTestCase {
         XCTAssertEqual(calls, 2)
     }
 
+    func testPreparedTextIsUsedWithoutRefolding() {
+        let index = TextIndex<Int>()
+        index.prepare(id: 1, text: "prepared needle")
+        var calls = 0
+        XCTAssertTrue(index.contains(TextIndex<Int>.term("needle"), id: 1) { calls += 1; return "" })
+        XCTAssertEqual(calls, 0)
+    }
+
     func testFirstMatchingLine() {
         let text = "Groceries\n- [ ] milk\n- [ ] Bread"
         XCTAssertEqual(TextIndex<Int>.firstMatchingLine(in: text, term: TextIndex<Int>.term("bread")), "- [ ] Bread")

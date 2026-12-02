@@ -3,6 +3,8 @@ import AppKit
 final class WebSearchProvider: ResultProvider {
     let id = "web"
     var isEnabled: Bool { FeatureFlags.isEnabled(.webSearch) }
+    let usesCustomKeywords = true
+    var builtInKeywords: () -> Set<String> = { [] }
     private let preferences: Preferences
 
     init(preferences: Preferences) {
@@ -10,7 +12,8 @@ final class WebSearchProvider: ResultProvider {
     }
 
     var routedKeywords: Set<String> {
-        Set(enabledEngines.map { $0.keyword.lowercased() }.filter { !$0.isEmpty && !ReservedKeywords.isReserved($0) })
+        let reserved = builtInKeywords()
+        return Set(enabledEngines.map { $0.keyword.lowercased() }.filter { !$0.isEmpty && !reserved.contains($0) })
     }
 
     private var enabledEngines: [WebSearchEngine] {

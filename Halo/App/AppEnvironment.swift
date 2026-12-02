@@ -11,6 +11,7 @@ final class AppEnvironment {
     let snippetStore: SnippetStore
     let viewModel: SearchViewModel
     let panelController: PanelController
+    private let engine: QueryEngine
     let hotkeyStatus = HotkeyStatus()
     private let noticeRelay: NoticeRelay
     private var registeredHotkeys: [HotkeyID: Hotkey] = [:]
@@ -28,21 +29,24 @@ final class AppEnvironment {
         let snippetStore = SnippetStore()
         let relay = NoticeRelay()
         let notify: (PanelNotice) -> Void = { relay.post($0) }
+        let webSearch = WebSearchProvider(preferences: preferences)
         let engine = QueryEngine(
             providers: [
                 AppsProvider(index: appIndex),
                 SystemCommandsProvider(commands: SystemCommandCatalog.make(clipboardStore: clipboardStore)),
                 ClipboardProvider(store: clipboardStore, paster: paster, notify: notify),
                 SnippetsProvider(store: snippetStore, paster: paster, notify: notify),
-                WebSearchProvider(preferences: preferences)
+                webSearch
             ],
             asyncProviders: [FileSearchProvider()],
             usage: usage
         )
+        webSearch.builtInKeywords = { [weak engine] in engine?.builtInKeywords() ?? [] }
         let viewModel = SearchViewModel(engine: engine, usage: usage)
         relay.deliver = { [weak viewModel] notice in viewModel?.post(notice) }
 
         self.noticeRelay = relay
+        self.engine = engine
         self.preferences = preferences
         self.usage = usage
         self.appIndex = appIndex
@@ -65,6 +69,10 @@ final class AppEnvironment {
         applyHotkeys()
         observePreferences()
         promptForAccessibilityIfNeeded()
+    }
+
+    func isBuiltInKeyword(_ keyword: String) -> Bool {
+        engine.builtInKeywords().contains(keyword.lowercased())
     }
 
     func stop() {

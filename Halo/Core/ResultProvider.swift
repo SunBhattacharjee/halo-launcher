@@ -3,11 +3,13 @@ import Foundation
 protocol KeywordRouting {
     var routedKeywords: Set<String> { get }
     var standaloneKeywords: Set<String> { get }
+    var usesCustomKeywords: Bool { get }
 }
 
 extension KeywordRouting {
     var routedKeywords: Set<String> { [] }
     var standaloneKeywords: Set<String> { [] }
+    var usesCustomKeywords: Bool { false }
 }
 
 protocol ResultProvider: AnyObject, KeywordRouting {

@@ -2,7 +2,7 @@ import Foundation
 
 final class SpotlightFileSearch {
     static let minimumTermLength = 2
-    static let candidateLimit = 500
+    static let candidateLimit = 2000
 
     private let debounce: TimeInterval
     private var query: NSMetadataQuery?
@@ -13,10 +13,22 @@ final class SpotlightFileSearch {
         self.debounce = debounce
     }
 
-    func search(term: String, scopes: [URL], completion: @escaping ([URL]) -> Void) {
+    func search(term: String, scopes: [URL], enough: Int, completion: @escaping ([URL]) -> Void) {
         cancel()
+        guard !scopes.isEmpty else {
+            completion([])
+            return
+        }
         let work = DispatchWorkItem { [weak self] in
-            self?.start(term: term, scopes: scopes, completion: completion)
+            self?.run(pattern: Self.substringPattern(for: term), scopes: scopes) { substring in
+                guard substring.count < enough else {
+                    completion(substring)
+                    return
+                }
+                self?.run(pattern: Self.pattern(for: term), scopes: scopes) { scattered in
+                    completion(Self.merge(substring, scattered))
+                }
+            }
         }
         pending = work
         DispatchQueue.main.asyncAfter(deadline: .now() + debounce, execute: work)
@@ -25,32 +37,49 @@ final class SpotlightFileSearch {
     func cancel() {
         pending?.cancel()
         pending = nil
+        stopQuery()
+    }
+
+    static func pattern(for term: String) -> String {
+        "*" + escaped(term.filter { !$0.isWhitespace }).joined(separator: "*") + "*"
+    }
+
+    static func substringPattern(for term: String) -> String {
+        "*" + escaped(term.trimmingCharacters(in: .whitespaces)).joined() + "*"
+    }
+
+    static func merge(_ first: [URL], _ second: [URL]) -> [URL] {
+        var seen = Set(first)
+        return first + second.filter { seen.insert($0).inserted }
+    }
+
+    private static func escaped(_ text: String) -> [String] {
+        text.map { character in
+            "*?\\".contains(character) ? "\\\(character)" : String(character)
+        }
+    }
+
+    private func run(pattern: String, scopes: [URL], completion: @escaping ([URL]) -> Void) {
+        stopQuery()
+        let query = NSMetadataQuery()
+        query.predicate = NSPredicate(format: "%K LIKE[cd] %@", NSMetadataItemFSNameKey, pattern)
+        query.searchScopes = scopes
+        observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: query, queue: .main) { [weak self] _ in
+            let urls = Self.urls(from: query)
+            self?.stopQuery()
+            completion(urls)
+        }
+        self.query = query
+        query.start()
+    }
+
+    private func stopQuery() {
         query?.stop()
         query = nil
         if let observer {
             NotificationCenter.default.removeObserver(observer)
         }
         observer = nil
-    }
-
-    static func pattern(for term: String) -> String {
-        let characters = term.filter { !$0.isWhitespace }.map { character -> String in
-            "*?\\".contains(character) ? "\\\(character)" : String(character)
-        }
-        return "*" + characters.joined(separator: "*") + "*"
-    }
-
-    private func start(term: String, scopes: [URL], completion: @escaping ([URL]) -> Void) {
-        let query = NSMetadataQuery()
-        query.predicate = NSPredicate(format: "%K LIKE[cd] %@", NSMetadataItemFSNameKey, Self.pattern(for: term))
-        query.searchScopes = scopes
-        observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: query, queue: .main) { [weak self] _ in
-            let urls = Self.urls(from: query)
-            self?.cancel()
-            completion(urls)
-        }
-        self.query = query
-        query.start()
     }
 
     private static func urls(from query: NSMetadataQuery) -> [URL] {

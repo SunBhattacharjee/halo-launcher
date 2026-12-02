@@ -9,7 +9,7 @@ final class FileSearchProvider: AsyncResultProvider {
     private let notify: (PanelNotice) -> Void
     private let spotlight = SpotlightFileSearch()
     private let resultLimit = 30
-    private var checkedFolderAccess = false
+    private var checkedFolders = Set<String>()
 
     init(preferences: Preferences, notify: @escaping (PanelNotice) -> Void) {
         self.preferences = preferences
@@ -22,10 +22,16 @@ final class FileSearchProvider: AsyncResultProvider {
             spotlight.cancel()
             return
         }
-        checkFolderAccessOnce()
+        let folders = self.folders
+        guard !folders.isEmpty else {
+            spotlight.cancel()
+            notify(.noFileSearchFolders)
+            return
+        }
+        checkFolderAccess(folders)
         let term = SearchKey.fold(query.remainder)
         let limit = resultLimit
-        spotlight.search(term: query.remainder, scopes: folders) { urls in
+        spotlight.search(term: query.remainder, scopes: folders, enough: limit) { urls in
             guard !cancellation.isCancelled else { return }
             completion(Self.rank(urls, term: term).prefix(limit).map(Self.makeItem))
         }
@@ -35,13 +41,13 @@ final class FileSearchProvider: AsyncResultProvider {
         preferences.fileSearchFolders.map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
-    private func checkFolderAccessOnce() {
-        guard !checkedFolderAccess else { return }
-        checkedFolderAccess = true
-        let folders = self.folders
+    private func checkFolderAccess(_ folders: [URL]) {
+        let unchecked = folders.filter { !checkedFolders.contains($0.path) }
+        guard !unchecked.isEmpty else { return }
+        checkedFolders.formUnion(unchecked.map(\.path))
         let notify = self.notify
         DispatchQueue.global(qos: .userInitiated).async {
-            let denied = FolderAccess.deniedFolders(folders)
+            let denied = FolderAccess.deniedFolders(unchecked)
             guard !denied.isEmpty else { return }
             DispatchQueue.main.async {
                 notify(.folderAccessNeeded(denied.map(\.lastPathComponent)))

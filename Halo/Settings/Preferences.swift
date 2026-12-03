@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-final class Preferences: ObservableObject {
+final class Preferences: ObservableObject, KeywordSource {
     static let shared = Preferences()
 
     @Published var launcherHotkey: Hotkey { didSet { save(launcherHotkey, .launcherHotkey) } }
@@ -13,6 +13,7 @@ final class Preferences: ObservableObject {
     @Published var webSearchEngines: [WebSearchEngine] { didSet { save(webSearchEngines, .webSearchEngines) } }
     @Published var fileSearchEnabled: Bool { didSet { save(fileSearchEnabled, .fileSearchEnabled) } }
     @Published var fileSearchFolders: [String] { didSet { save(fileSearchFolders, .fileSearchFolders) } }
+    @Published var keywordOverrides: [String: [String]] { didSet { save(keywordOverrides, .keywordOverrides) } }
 
     private enum Key: String {
         case launcherHotkey
@@ -24,6 +25,7 @@ final class Preferences: ObservableObject {
         case webSearchEngines
         case fileSearchEnabled
         case fileSearchFolders
+        case keywordOverrides
     }
 
     static let defaultIgnoredApps = [
@@ -49,6 +51,19 @@ final class Preferences: ObservableObject {
         webSearchEngines = Self.load(.webSearchEngines) ?? WebSearchEngine.defaults
         fileSearchEnabled = Self.load(.fileSearchEnabled) ?? true
         fileSearchFolders = Self.load(.fileSearchFolders) ?? Self.defaultFileSearchFolders
+        keywordOverrides = Self.load(.keywordOverrides) ?? [:]
+    }
+
+    func keywords(for feature: KeywordFeature) -> [String] {
+        KeywordSettings.resolve(keywordOverrides, for: feature)
+    }
+
+    func setKeywords(_ keywords: [String], for feature: KeywordFeature) {
+        keywordOverrides[feature.rawValue] = keywords == feature.defaultRouted ? nil : keywords
+    }
+
+    func resetKeywords(for feature: KeywordFeature) {
+        keywordOverrides[feature.rawValue] = nil
     }
 
     func snapshot() -> PreferencesSnapshot {
@@ -61,7 +76,8 @@ final class Preferences: ObservableObject {
             ignoredClipboardApps: ignoredClipboardApps,
             webSearchEngines: webSearchEngines,
             fileSearchEnabled: fileSearchEnabled,
-            fileSearchFolders: fileSearchFolders
+            fileSearchFolders: fileSearchFolders,
+            keywordOverrides: keywordOverrides
         )
     }
 
@@ -78,6 +94,9 @@ final class Preferences: ObservableObject {
         }
         if let folders = snapshot.fileSearchFolders {
             fileSearchFolders = folders
+        }
+        if let overrides = snapshot.keywordOverrides {
+            keywordOverrides = overrides
         }
     }
 

@@ -6,7 +6,8 @@ final class ClipboardProvider: ResultProvider {
     private let store: ClipboardStore
     private let paster: ClipboardPaster
     private let notify: (PanelNotice) -> Void
-    let routedKeywords = ReservedKeywords.clipboard
+    var routedKeywords: Set<String> { Set(keywordSource.keywords(for: .clipboard)) }
+    private let keywordSource: KeywordSource
     private let limit = 100
 
     private static let relativeFormatter: RelativeDateTimeFormatter = {
@@ -15,8 +16,9 @@ final class ClipboardProvider: ResultProvider {
         return formatter
     }()
 
-    init(store: ClipboardStore, paster: ClipboardPaster, notify: @escaping (PanelNotice) -> Void) {
+    init(store: ClipboardStore, paster: ClipboardPaster, keywords: KeywordSource, notify: @escaping (PanelNotice) -> Void) {
         self.store = store
+        self.keywordSource = keywords
         self.paster = paster
         self.notify = notify
     }

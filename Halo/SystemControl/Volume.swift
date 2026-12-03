@@ -59,15 +59,7 @@ enum Volume {
     }
 
     private static func defaultOutputDevice() -> AudioDeviceID? {
-        var device = AudioDeviceID(0)
-        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device)
-        return status == noErr ? device : nil
+        AudioDevices.currentID(scope: .output)
     }
 
     private static func volumeAddress() -> AudioObjectPropertyAddress {

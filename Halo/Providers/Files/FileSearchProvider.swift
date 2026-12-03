@@ -2,7 +2,7 @@ import Foundation
 
 final class FileSearchProvider: AsyncResultProvider {
     let id = "files"
-    let routedKeywords = ReservedKeywords.files
+    var routedKeywords: Set<String> { Set(preferences.keywords(for: .files)) }
     var isEnabled: Bool { FeatureFlags.isEnabled(.fileSearch) && preferences.fileSearchEnabled }
 
     private let preferences: Preferences

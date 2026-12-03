@@ -12,6 +12,8 @@ struct SettingsView: View {
                 .tabItem { Label("Web Search", systemImage: "globe") }
             SearchSettingsView(preferences: environment.preferences)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
+            KeywordSettingsView(preferences: environment.preferences)
+                .tabItem { Label("Keywords", systemImage: "character.cursor.ibeam") }
             ClipboardSettingsView(preferences: environment.preferences, store: environment.clipboardStore)
                 .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
             PermissionsSettingsView()
@@ -213,9 +215,9 @@ struct SearchSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Search files with “f” or “find”", isOn: $preferences.fileSearchEnabled)
+                Toggle("Search files with \(fileKeywords)", isOn: $preferences.fileSearchEnabled)
             } footer: {
-                Text("Type f, a space, then part of a file name. Halo uses your Mac's Spotlight index and doesn't store an index of its own.")
+                Text("Type \(preferences.keywords(for: .files).first ?? "f"), a space, then part of a file name. Halo uses your Mac's Spotlight index and doesn't store an index of its own. Change the keywords in the Keywords tab.")
                     .foregroundStyle(.secondary)
             }
             Section("Folders") {
@@ -247,6 +249,10 @@ struct SearchSettingsView: View {
         .formStyle(.grouped)
     }
 
+    private var fileKeywords: String {
+        preferences.keywords(for: .files).map { "“\($0)”" }.joined(separator: " or ")
+    }
+
     private func addFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -255,6 +261,79 @@ struct SearchSettingsView: View {
         guard panel.runModal() == .OK else { return }
         let added = panel.urls.map(\.path).filter { !preferences.fileSearchFolders.contains($0) }
         preferences.fileSearchFolders.append(contentsOf: added)
+    }
+}
+
+struct KeywordSettingsView: View {
+    @ObservedObject var preferences: Preferences
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(KeywordFeature.allCases.filter(\.isAvailable)) { feature in
+                    KeywordRow(feature: feature, preferences: preferences)
+                }
+            } footer: {
+                Text("Type a keyword, a space, then your search. Separate several keywords with commas. Changes apply when you press Return or leave the field.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+struct KeywordRow: View {
+    let feature: KeywordFeature
+    @ObservedObject var preferences: Preferences
+    @State private var text = ""
+    @State private var error: String?
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(feature.displayName)
+                    .frame(width: 140, alignment: .leading)
+                TextField("Keywords", text: $text, prompt: Text(feature.defaultRouted.joined(separator: ", ")))
+                    .labelsHidden()
+                    .focused($isFocused)
+                    .onSubmit(commit)
+                Button("Reset", action: reset)
+                    .disabled(preferences.keywordOverrides[feature.rawValue] == nil)
+            }
+            if let error {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+        .onAppear(perform: load)
+        .onChange(of: isFocused) { _, focused in
+            if !focused { commit() }
+        }
+    }
+
+    private func load() {
+        text = preferences.keywords(for: feature).joined(separator: ", ")
+        error = nil
+    }
+
+    private func commit() {
+        let keywords = KeywordSettings.parse(text)
+        let taken = Dictionary(uniqueKeysWithValues: KeywordFeature.allCases
+            .filter { $0 != feature && $0.isAvailable }
+            .map { ($0, preferences.keywords(for: $0)) })
+        if let message = KeywordSettings.validate(keywords, for: feature, taken: taken) {
+            error = message
+            return
+        }
+        preferences.setKeywords(keywords, for: feature)
+        load()
+    }
+
+    private func reset() {
+        preferences.resetKeywords(for: feature)
+        load()
     }
 }
 

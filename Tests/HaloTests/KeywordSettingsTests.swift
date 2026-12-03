@@ -29,6 +29,21 @@ final class KeywordSettingsTests: XCTestCase {
         XCTAssertNil(KeywordSettings.validate(["sp+", "my-files"], for: .files, taken: [:]))
     }
 
+    func testValidateRejectsWebSearchKeywords() {
+        XCTAssertEqual(
+            KeywordSettings.validate(["g", "f"], for: .files, taken: [:], webSearches: ["g": "Google"]),
+            "“g” is already used by the Google web search."
+        )
+    }
+
+    func testSanitizedDropsClashingOverrides() {
+        let imported = ["files": ["snip"], "audioOutput": ["sound"], "futureFeature": ["x"]]
+        let result = KeywordSettings.sanitized(imported)
+        XCTAssertNil(result["files"])
+        XCTAssertEqual(result["audioOutput"], ["sound"])
+        XCTAssertEqual(result["futureFeature"], ["x"])
+    }
+
     func testValidateRejectsKeywordsOfOtherFeatures() {
         let taken: [KeywordFeature: [String]] = [.files: ["f", "find"]]
         XCTAssertEqual(KeywordSettings.validate(["f"], for: .audioOutput, taken: taken), "“f” is already used by File search.")

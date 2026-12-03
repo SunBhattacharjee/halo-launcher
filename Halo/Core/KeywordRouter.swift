@@ -58,7 +58,7 @@ enum KeywordSettings {
             .filter { seen.insert($0).inserted }
     }
 
-    static func validate(_ keywords: [String], for feature: KeywordFeature, taken: [KeywordFeature: [String]]) -> String? {
+    static func validate(_ keywords: [String], for feature: KeywordFeature, taken: [KeywordFeature: [String]], webSearches: [String: String] = [:]) -> String? {
         guard !keywords.isEmpty else { return "Add at least one keyword." }
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "+-"))
         if keywords.contains(where: { !$0.unicodeScalars.allSatisfy(allowed.contains) }) {
@@ -69,7 +69,24 @@ enum KeywordSettings {
                 return "“\(clash)” is already used by \(other.displayName)."
             }
         }
+        if let clash = keywords.first(where: { webSearches[$0] != nil }), let name = webSearches[clash] {
+            return "“\(clash)” is already used by the \(name) web search."
+        }
         return nil
+    }
+
+    static func sanitized(_ overrides: [String: [String]]) -> [String: [String]] {
+        var result = overrides.filter { KeywordFeature(rawValue: $0.key) == nil }
+        for feature in KeywordFeature.allCases {
+            guard let custom = overrides[feature.rawValue], !custom.isEmpty else { continue }
+            let taken = Dictionary(uniqueKeysWithValues: KeywordFeature.allCases
+                .filter { $0 != feature }
+                .map { ($0, resolve(result, for: $0)) })
+            if validate(custom, for: feature, taken: taken) == nil {
+                result[feature.rawValue] = custom
+            }
+        }
+        return result
     }
 }
 

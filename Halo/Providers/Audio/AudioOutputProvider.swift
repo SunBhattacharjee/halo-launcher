@@ -7,6 +7,7 @@ final class AudioOutputProvider: ResultProvider {
     var routedKeywords: Set<String> { Set(keywordSource.keywords(for: .audioOutput)) }
 
     private let keywordSource: KeywordSource
+    private let notify: (PanelNotice) -> Void
     private let cacheLifetime: TimeInterval = 2
     private var cache: (devices: [AudioDevice], current: AudioDeviceID?, loadedAt: Date)?
 
@@ -14,8 +15,9 @@ final class AudioOutputProvider: ResultProvider {
     private static let entryKeys = [entryTitle, "audio output", "sound output", "speakers", "headphones", "airpods"].map { SearchKey($0) }
     private static let minimumEntryQueryLength = 3
 
-    init(keywords: KeywordSource) {
+    init(keywords: KeywordSource, notify: @escaping (PanelNotice) -> Void) {
         self.keywordSource = keywords
+        self.notify = notify
     }
 
     func results(for query: Query) -> [ResultItem] {
@@ -67,6 +69,8 @@ final class AudioOutputProvider: ResultProvider {
 
     private func makeItem(_ device: AudioDevice, isCurrent: Bool, score: Double) -> ResultItem {
         let deviceID = device.id
+        let name = device.name
+        let notify = self.notify
         return ResultItem(
             id: "audio-output:\(device.uid)",
             title: device.name,
@@ -74,10 +78,12 @@ final class AudioOutputProvider: ResultProvider {
             icon: .symbol(device.symbol),
             category: .system,
             score: score,
-            primary: ResultAction(title: "Switch Output") { [weak self] in
-                AudioDevices.setDefault(deviceID, scope: .output)
+            primary: ResultAction(title: "Switch Output", tryPerform: { [weak self] in
+                let switched = AudioDevices.setDefault(deviceID, scope: .output)
                 self?.cache = nil
-            },
+                if !switched { notify(.audioSwitchFailed(name)) }
+                return switched
+            }) {},
             alternate: ResultAction(title: "Sound Settings") { SettingsPane.sound.open() },
             learnsFromUsage: false
         )

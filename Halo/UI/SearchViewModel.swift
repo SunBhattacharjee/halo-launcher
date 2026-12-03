@@ -78,6 +78,14 @@ final class SearchViewModel: ObservableObject {
             setQuery(completion)
             return
         }
+        if let tryPerform = action.tryPerform {
+            if tryPerform() {
+                onDismiss?()
+            } else {
+                refresh()
+            }
+            return
+        }
         let dismisses = action.dismissCheck?() ?? action.dismissesPanel
         if dismisses {
             onDismiss?()

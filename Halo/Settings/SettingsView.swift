@@ -311,6 +311,9 @@ struct KeywordRow: View {
         .onChange(of: isFocused) { _, focused in
             if !focused { commit() }
         }
+        .onChange(of: preferences.keywordOverrides) { _, _ in
+            if !isFocused { load() }
+        }
     }
 
     private func load() {
@@ -323,7 +326,13 @@ struct KeywordRow: View {
         let taken = Dictionary(uniqueKeysWithValues: KeywordFeature.allCases
             .filter { $0 != feature && $0.isAvailable }
             .map { ($0, preferences.keywords(for: $0)) })
-        if let message = KeywordSettings.validate(keywords, for: feature, taken: taken) {
+        let webSearches = Dictionary(
+            preferences.webSearchEngines
+                .filter { $0.isEnabled && !$0.keyword.isEmpty }
+                .map { ($0.keyword.lowercased(), $0.name) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        if let message = KeywordSettings.validate(keywords, for: feature, taken: taken, webSearches: webSearches) {
             error = message
             return
         }

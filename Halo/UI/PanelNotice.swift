@@ -16,6 +16,12 @@ struct PanelNotice: Identifiable {
         PanelNotice(message: "No folders to search. Add one in Halo Settings › Search.")
     }
 
+    static func audioSwitchFailed(_ device: String) -> PanelNotice {
+        PanelNotice(message: "Couldn't switch to \(device). Check that it's connected.", actionTitle: "Sound Settings") {
+            SettingsPane.sound.open()
+        }
+    }
+
     static var accessibilityNeeded: PanelNotice {
         PanelNotice(message: "Copied. Allow Accessibility so Halo can paste for you.", actionTitle: "Open Settings") {
             Permissions.requestAccessibility()

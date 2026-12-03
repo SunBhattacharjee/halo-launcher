@@ -21,6 +21,7 @@ struct ResultAction {
     var dismissesPanel = true
     var dismissCheck: (() -> Bool)? = nil
     var completesQuery: String? = nil
+    var tryPerform: (() -> Bool)? = nil
     let perform: () -> Void
 }
 

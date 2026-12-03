@@ -96,7 +96,7 @@ final class Preferences: ObservableObject, KeywordSource {
             fileSearchFolders = folders
         }
         if let overrides = snapshot.keywordOverrides {
-            keywordOverrides = overrides
+            keywordOverrides = KeywordSettings.sanitized(overrides)
         }
     }
 

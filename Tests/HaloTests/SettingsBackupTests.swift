@@ -17,6 +17,7 @@ final class SettingsBackupTests: XCTestCase {
         let snapshot = try JSONDecoder().decode(PreferencesSnapshot.self, from: Data(json.utf8))
         XCTAssertNil(snapshot.fileSearchEnabled)
         XCTAssertNil(snapshot.fileSearchFolders)
+        XCTAssertNil(snapshot.keywordOverrides)
         XCTAssertEqual(snapshot.clipboardHistoryLimit, 200)
     }
 }

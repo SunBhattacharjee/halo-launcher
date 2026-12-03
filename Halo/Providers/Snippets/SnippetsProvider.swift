@@ -6,10 +6,12 @@ final class SnippetsProvider: ResultProvider {
     private let store: SnippetStore
     private let paster: ClipboardPaster
     private let notify: (PanelNotice) -> Void
-    let routedKeywords = ReservedKeywords.snippets
+    var routedKeywords: Set<String> { Set(keywordSource.keywords(for: .snippets)) }
+    private let keywordSource: KeywordSource
 
-    init(store: SnippetStore, paster: ClipboardPaster, notify: @escaping (PanelNotice) -> Void) {
+    init(store: SnippetStore, paster: ClipboardPaster, keywords: KeywordSource, notify: @escaping (PanelNotice) -> Void) {
         self.store = store
+        self.keywordSource = keywords
         self.paster = paster
         self.notify = notify
     }

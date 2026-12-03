@@ -76,8 +76,11 @@ brew install xcodegen && xcodegen generate && open Halo.xcodeproj
 | `displays`, `sound`, `battery` | Open a System Settings pane |
 | `clip invoice` | Search clipboard history from the main bar |
 | `f report`, `find budget` | Search file names in your chosen folders (via Spotlight) |
+| `out`, `out air` | Switch audio output (speakers, AirPods, displays, AirPlay) |
 
-Keywords followed by a space (`clip`, `f`/`find`, and web search keywords such as `g`) show only that feature's results. Without the space, they search everything as usual, so `f` alone still finds apps.
+Keywords followed by a space (`clip`, `f`/`find`, `out`, and web search keywords such as `g`) show only that feature's results. Without the space, they search everything as usual, so `f` alone still finds apps. Every built-in keyword can be changed in **Settings › Keywords**.
+
+Audio output lists devices macOS currently sees, so Bluetooth headphones must already be connected. It changes the main output; the alert-sound output stays as set in System Settings. Typing something like `speakers` or `headphones` also offers **Switch Audio Output…**.
 
 Clipboard search covers the full text of each item, and ignores accents and capitals.
 
@@ -90,6 +93,7 @@ Open **Settings…** from the menu bar icon (or ⌘, while its menu is open).
 | General | Hotkeys, Launch at login, and **Backup**: Export Settings… / Import Settings… to move settings between Macs (clipboard history is never exported) |
 | Web Search | Add, edit or disable keyword searches and choose fallbacks. Halo warns if a keyword is already used by a built-in feature |
 | Search | Turn file search on or off and choose which folders it covers (Desktop, Documents and Downloads by default) |
+| Keywords | Change the trigger keywords for clipboard, file search, audio output and other built-in features. Halo blocks keywords already used by another feature |
 | Clipboard | History on/off, how many items to keep, apps to ignore, Clear History |
 | Permissions | Accessibility status, plus shortcuts to Automation settings |
 
@@ -123,7 +127,7 @@ Halo/
 Tests/HaloTests/  Unit tests for the pure logic
 ```
 
-To add a feature, write a provider and register it in `AppEnvironment`. To give it a keyword like `clip`, list it in `ReservedKeywords` and return it from the provider's `routedKeywords`; the query engine then sends `keyword …` queries only to that provider.
+To add a feature, write a provider and register it in `AppEnvironment`. To give it a keyword like `clip`, add a case to `KeywordFeature` with its default keywords and return `keywords(for:)` from the provider's `routedKeywords`. Routing, Settings › Keywords, conflict checks and backups pick it up automatically.
 
 How it stays fast:
 

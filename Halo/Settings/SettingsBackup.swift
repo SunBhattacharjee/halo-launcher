@@ -10,6 +10,7 @@ struct PreferencesSnapshot: Codable {
     var webSearchEngines: [WebSearchEngine]
     var fileSearchEnabled: Bool?
     var fileSearchFolders: [String]?
+    var keywordOverrides: [String: [String]]?
 }
 
 struct SettingsBackup: Codable {

@@ -34,8 +34,9 @@ final class AppEnvironment {
             providers: [
                 AppsProvider(index: appIndex),
                 SystemCommandsProvider(commands: SystemCommandCatalog.make(clipboardStore: clipboardStore)),
-                ClipboardProvider(store: clipboardStore, paster: paster, notify: notify),
-                SnippetsProvider(store: snippetStore, paster: paster, notify: notify),
+                ClipboardProvider(store: clipboardStore, paster: paster, keywords: preferences, notify: notify),
+                SnippetsProvider(store: snippetStore, paster: paster, keywords: preferences, notify: notify),
+                AudioOutputProvider(keywords: preferences, notify: notify),
                 webSearch
             ],
             asyncProviders: [FileSearchProvider(preferences: preferences, notify: notify)],

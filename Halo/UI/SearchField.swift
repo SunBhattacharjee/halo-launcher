@@ -30,7 +30,7 @@ struct SearchField: NSViewRepresentable {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 22, weight: .regular)
-        field.placeholderString = viewModel.placeholder
+        field.placeholderString = effectivePlaceholder
         field.cell?.usesSingleLineMode = true
         field.cell?.wraps = false
         field.cell?.isScrollable = true
@@ -44,9 +44,14 @@ struct SearchField: NSViewRepresentable {
             field.stringValue = viewModel.query
             bridge.moveCaretToEnd()
         }
-        if field.placeholderString != viewModel.placeholder {
-            field.placeholderString = viewModel.placeholder
+        let placeholder = effectivePlaceholder
+        if field.placeholderString != placeholder {
+            field.placeholderString = placeholder
         }
+    }
+
+    private var effectivePlaceholder: String {
+        viewModel.usesOverlayPlaceholder ? "" : viewModel.placeholder
     }
 
     final class Coordinator: NSObject, NSTextFieldDelegate {

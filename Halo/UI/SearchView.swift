@@ -3,6 +3,7 @@ import SwiftUI
 struct SearchView: View {
     @ObservedObject var viewModel: SearchViewModel
     let bridge: SearchFieldBridge
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,7 +34,18 @@ struct SearchView: View {
                 .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
-            SearchField(viewModel: viewModel, bridge: bridge)
+            ZStack(alignment: .leading) {
+                SearchField(viewModel: viewModel, bridge: bridge)
+                if viewModel.usesOverlayPlaceholder && viewModel.query.isEmpty {
+                    PlaceholderOverlay(
+                        text: viewModel.placeholderText,
+                        generation: viewModel.placeholderGeneration,
+                        animated: viewModel.animatesPlaceholder && !reduceMotion
+                    )
+                    .transition(.identity)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let badge = viewModel.mode.badge {
                 Text(badge)
                     .font(.system(size: 11, weight: .semibold))

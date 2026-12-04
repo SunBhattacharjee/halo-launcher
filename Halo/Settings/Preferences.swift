@@ -14,6 +14,11 @@ final class Preferences: ObservableObject, KeywordSource {
     @Published var fileSearchEnabled: Bool { didSet { save(fileSearchEnabled, .fileSearchEnabled) } }
     @Published var fileSearchFolders: [String] { didSet { save(fileSearchFolders, .fileSearchFolders) } }
     @Published var keywordOverrides: [String: [String]] { didSet { save(keywordOverrides, .keywordOverrides) } }
+    @Published var placeholderStyle: PlaceholderStyle { didSet { save(placeholderStyle, .placeholderStyle) } }
+    @Published var placeholderCategories: [PlaceholderCategory] { didSet { save(placeholderCategories, .placeholderCategories) } }
+    @Published var weatherLocation: WeatherLocation? { didSet { saveOptional(weatherLocation, .weatherLocation) } }
+    @Published var weatherUnit: TemperatureUnit { didSet { save(weatherUnit, .weatherUnit) } }
+    @Published var panelAnimationsEnabled: Bool { didSet { save(panelAnimationsEnabled, .panelAnimationsEnabled) } }
 
     private enum Key: String {
         case launcherHotkey
@@ -26,6 +31,11 @@ final class Preferences: ObservableObject, KeywordSource {
         case fileSearchEnabled
         case fileSearchFolders
         case keywordOverrides
+        case placeholderStyle
+        case placeholderCategories
+        case weatherLocation
+        case weatherUnit
+        case panelAnimationsEnabled
     }
 
     static let defaultIgnoredApps = [
@@ -52,6 +62,11 @@ final class Preferences: ObservableObject, KeywordSource {
         fileSearchEnabled = Self.load(.fileSearchEnabled) ?? true
         fileSearchFolders = Self.load(.fileSearchFolders) ?? Self.defaultFileSearchFolders
         keywordOverrides = Self.load(.keywordOverrides) ?? [:]
+        placeholderStyle = Self.load(.placeholderStyle) ?? .living
+        placeholderCategories = Self.load(.placeholderCategories) ?? PlaceholderCategory.allCases
+        weatherLocation = Self.load(.weatherLocation)
+        weatherUnit = Self.load(.weatherUnit) ?? .localeDefault
+        panelAnimationsEnabled = Self.load(.panelAnimationsEnabled) ?? true
     }
 
     func keywords(for feature: KeywordFeature) -> [String] {
@@ -77,7 +92,12 @@ final class Preferences: ObservableObject, KeywordSource {
             webSearchEngines: webSearchEngines,
             fileSearchEnabled: fileSearchEnabled,
             fileSearchFolders: fileSearchFolders,
-            keywordOverrides: keywordOverrides
+            keywordOverrides: keywordOverrides,
+            placeholderStyle: placeholderStyle,
+            placeholderCategories: placeholderCategories,
+            weatherLocation: weatherLocation,
+            weatherUnit: weatherUnit,
+            panelAnimationsEnabled: panelAnimationsEnabled
         )
     }
 
@@ -98,6 +118,21 @@ final class Preferences: ObservableObject, KeywordSource {
         if let overrides = snapshot.keywordOverrides {
             keywordOverrides = KeywordSettings.sanitized(overrides)
         }
+        if let style = snapshot.placeholderStyle {
+            placeholderStyle = style
+        }
+        if let categories = snapshot.placeholderCategories {
+            placeholderCategories = categories
+        }
+        if let location = snapshot.weatherLocation {
+            weatherLocation = location
+        }
+        if let unit = snapshot.weatherUnit {
+            weatherUnit = unit
+        }
+        if let animations = snapshot.panelAnimationsEnabled {
+            panelAnimationsEnabled = animations
+        }
     }
 
     private static func load<T: Decodable>(_ key: Key) -> T? {
@@ -108,5 +143,13 @@ final class Preferences: ObservableObject, KeywordSource {
     private func save<T: Encodable>(_ value: T, _ key: Key) {
         guard let data = try? JSONEncoder().encode(value) else { return }
         UserDefaults.standard.set(data, forKey: key.rawValue)
+    }
+
+    private func saveOptional<T: Encodable>(_ value: T?, _ key: Key) {
+        guard let value else {
+            UserDefaults.standard.removeObject(forKey: key.rawValue)
+            return
+        }
+        save(value, key)
     }
 }

@@ -6,23 +6,31 @@ import Carbon.HIToolbox
 final class PanelController {
     var onShow: (() -> Void)?
     private let viewModel: SearchViewModel
+    private let preferences: Preferences
     private let panel: SearchPanel
+    private let animationView: NSView
+    private let animator = PanelAnimator()
     private let fieldBridge: SearchFieldBridge
     private var keyMonitor: Any?
+    private var isShowing = false
+    private var restingTopY: CGFloat?
     private var cancellables = Set<AnyCancellable>()
 
-    init(viewModel: SearchViewModel) {
+    init(viewModel: SearchViewModel, preferences: Preferences = .shared) {
         let bridge = SearchFieldBridge()
         let hosting = NSHostingView(rootView: SearchView(viewModel: viewModel, bridge: bridge))
         hosting.sizingOptions = []
+        let chrome = PanelChrome.makeContentView(hosting: hosting)
         self.viewModel = viewModel
+        self.preferences = preferences
         self.fieldBridge = bridge
+        self.animationView = chrome.animationView
         panel = SearchPanel(contentRect: NSRect(x: 0, y: 0, width: Layout.width, height: Layout.fieldHeight))
-        panel.contentView = PanelChrome.makeContentView(hosting: hosting)
+        panel.contentView = chrome.root
         bind()
     }
 
-    var isVisible: Bool { panel.isVisible }
+    var isVisible: Bool { isShowing && panel.isVisible }
 
     func prewarm() {
         panel.alphaValue = 0
@@ -34,8 +42,8 @@ final class PanelController {
     }
 
     func toggle(mode: SearchMode) {
-        if panel.isVisible && viewModel.mode == mode {
-            hide()
+        if isShowing && panel.isVisible && viewModel.mode == mode {
+            hide(animated: true)
         } else {
             show(mode: mode)
         }
@@ -43,22 +51,45 @@ final class PanelController {
 
     func show(mode: SearchMode, query: String = "") {
         onShow?()
+        let animate = preferences.panelAnimationsEnabled
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        isShowing = true
         viewModel.reset(mode: mode, query: query)
-        position()
-        panel.makeKeyAndOrderFront(nil)
+        let targetFrame = position(offsetY: (animate && !reduceMotion) ? 8 : 0)
         panel.contentView?.layoutSubtreeIfNeeded()
+        animator.prepareForOpen(panel, layer: animationView.layer, enabled: animate, reduceMotion: reduceMotion)
+        panel.makeKeyAndOrderFront(nil)
         fieldBridge.focus()
         installKeyMonitor()
+        if let targetFrame {
+            animator.animateIn(
+                panel,
+                targetFrame: targetFrame,
+                layer: animationView.layer,
+                enabled: animate,
+                reduceMotion: reduceMotion
+            )
+        }
     }
 
-    func hide() {
+    func hide(animated: Bool = false) {
         removeKeyMonitor()
-        guard panel.isVisible else { return }
-        panel.orderOut(nil)
+        guard isShowing || panel.isVisible else { return }
+        isShowing = false
+        animator.animateOut(
+            panel,
+            layer: animationView.layer,
+            enabled: animated && preferences.panelAnimationsEnabled,
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        ) { [weak panel] in
+            panel?.orderOut(nil)
+        }
     }
 
     private func bind() {
-        viewModel.onDismiss = { [weak self] in self?.hide() }
+        viewModel.onDismiss = { [weak self] reason in
+            self?.hide(animated: reason == .cancelled)
+        }
         viewModel.$results
             .map(\.count)
             .combineLatest(viewModel.$notice.map { $0 != nil })
@@ -66,25 +97,33 @@ final class PanelController {
             .sink { [weak self] rows, hasNotice in self?.resize(rows: rows, hasNotice: hasNotice) }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
-            .sink { [weak self] _ in self?.hide() }
+            .sink { [weak self] _ in
+                guard let self, self.isShowing else { return }
+                self.hide(animated: true)
+            }
             .store(in: &cancellables)
     }
 
-    private func position() {
+    private func position(offsetY: CGFloat = 0) -> NSRect? {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
-        guard let area = screen?.visibleFrame else { return }
+        guard let area = screen?.visibleFrame else { return nil }
         let height = Layout.panelHeight(rows: viewModel.results.count, hasNotice: viewModel.notice != nil)
         let top = area.maxY - area.height * Layout.topOffsetRatio
-        let frame = NSRect(x: area.midX - Layout.width / 2, y: top - height, width: Layout.width, height: height)
-        panel.setFrame(frame, display: false)
+        restingTopY = top
+        let target = NSRect(x: area.midX - Layout.width / 2, y: top - height, width: Layout.width, height: height)
+        panel.setFrame(target.offsetBy(dx: 0, dy: offsetY), display: false)
+        return target
     }
 
     private func resize(rows: Int, hasNotice: Bool) {
         let height = Layout.panelHeight(rows: rows, hasNotice: hasNotice)
         var frame = panel.frame
-        guard frame.height != height else { return }
-        frame.origin.y += frame.height - height
+        let top = restingTopY ?? frame.maxY
+        let targetY = top - height
+        guard frame.height != height || frame.origin.y != targetY else { return }
+        animator.snapOpenIfAnimating(on: panel, layer: animationView.layer)
+        frame.origin.y = targetY
         frame.size.height = height
         panel.setFrame(frame, display: true)
         panel.invalidateShadow()

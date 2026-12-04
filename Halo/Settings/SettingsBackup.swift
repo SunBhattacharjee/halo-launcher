@@ -11,6 +11,11 @@ struct PreferencesSnapshot: Codable {
     var fileSearchEnabled: Bool?
     var fileSearchFolders: [String]?
     var keywordOverrides: [String: [String]]?
+    var placeholderStyle: PlaceholderStyle?
+    var placeholderCategories: [PlaceholderCategory]?
+    var weatherLocation: WeatherLocation?
+    var weatherUnit: TemperatureUnit?
+    var panelAnimationsEnabled: Bool?
 }
 
 struct SettingsBackup: Codable {

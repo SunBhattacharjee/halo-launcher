@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -8,6 +9,8 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsView(preferences: environment.preferences, hotkeyStatus: environment.hotkeyStatus, usage: environment.usage)
                 .tabItem { Label("General", systemImage: "gearshape") }
+            AppearanceSettingsView(preferences: environment.preferences, weatherService: environment.weatherService)
+                .tabItem { Label("Appearance", systemImage: "sparkles") }
             WebSearchSettingsView(preferences: environment.preferences, isBuiltInKeyword: environment.isBuiltInKeyword)
                 .tabItem { Label("Web Search", systemImage: "globe") }
             SearchSettingsView(preferences: environment.preferences)
@@ -19,7 +22,7 @@ struct SettingsView: View {
             PermissionsSettingsView()
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
-        .frame(width: 600, height: 460)
+        .frame(width: 620, height: 480)
         .onAppear { SettingsWindowPresenter.shared.prepareToShow() }
     }
 }

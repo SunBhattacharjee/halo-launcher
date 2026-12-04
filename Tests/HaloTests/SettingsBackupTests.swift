@@ -18,6 +18,38 @@ final class SettingsBackupTests: XCTestCase {
         XCTAssertNil(snapshot.fileSearchEnabled)
         XCTAssertNil(snapshot.fileSearchFolders)
         XCTAssertNil(snapshot.keywordOverrides)
+        XCTAssertNil(snapshot.placeholderStyle)
+        XCTAssertNil(snapshot.placeholderCategories)
+        XCTAssertNil(snapshot.weatherLocation)
+        XCTAssertNil(snapshot.weatherUnit)
+        XCTAssertNil(snapshot.panelAnimationsEnabled)
         XCTAssertEqual(snapshot.clipboardHistoryLimit, 200)
+    }
+
+    func testAppearanceFieldsRoundTrip() throws {
+        let original = PreferencesSnapshot(
+            launcherHotkey: .optionSpace,
+            clipboardHotkey: .optionCommandC,
+            contextHotkey: .controlOptionSpace,
+            clipboardEnabled: true,
+            clipboardHistoryLimit: 200,
+            ignoredClipboardApps: [],
+            webSearchEngines: [],
+            fileSearchEnabled: true,
+            fileSearchFolders: [],
+            keywordOverrides: [:],
+            placeholderStyle: .living,
+            placeholderCategories: [.greeting, .movieQuote],
+            weatherLocation: WeatherLocation(query: "London", displayName: "London, England, United Kingdom", latitude: 51.5072, longitude: -0.1276),
+            weatherUnit: .celsius,
+            panelAnimationsEnabled: true
+        )
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(PreferencesSnapshot.self, from: data)
+        XCTAssertEqual(decoded.placeholderStyle, .living)
+        XCTAssertEqual(decoded.placeholderCategories, [.greeting, .movieQuote])
+        XCTAssertEqual(decoded.weatherLocation, original.weatherLocation)
+        XCTAssertEqual(decoded.weatherUnit, .celsius)
+        XCTAssertEqual(decoded.panelAnimationsEnabled, true)
     }
 }

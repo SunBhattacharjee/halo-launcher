@@ -9,6 +9,7 @@ final class AppEnvironment {
     let clipboardMonitor: ClipboardMonitor
     let paster: ClipboardPaster
     let snippetStore: SnippetStore
+    let weatherService: WeatherService
     let viewModel: SearchViewModel
     let panelController: PanelController
     private let engine: QueryEngine
@@ -27,6 +28,7 @@ final class AppEnvironment {
         let clipboardMonitor = ClipboardMonitor(store: clipboardStore, preferences: preferences)
         let paster = ClipboardPaster(store: clipboardStore, monitor: clipboardMonitor)
         let snippetStore = SnippetStore()
+        let weatherService = WeatherService()
         let relay = NoticeRelay()
         let notify: (PanelNotice) -> Void = { relay.post($0) }
         let webSearch = WebSearchProvider(preferences: preferences)
@@ -43,7 +45,7 @@ final class AppEnvironment {
             usage: usage
         )
         webSearch.builtInKeywords = { [weak engine] in engine?.builtInKeywords() ?? [] }
-        let viewModel = SearchViewModel(engine: engine, usage: usage)
+        let viewModel = SearchViewModel(engine: engine, usage: usage, preferences: preferences, weatherService: weatherService)
         relay.deliver = { [weak viewModel] notice in viewModel?.post(notice) }
 
         self.noticeRelay = relay
@@ -55,8 +57,9 @@ final class AppEnvironment {
         self.clipboardMonitor = clipboardMonitor
         self.paster = paster
         self.snippetStore = snippetStore
+        self.weatherService = weatherService
         self.viewModel = viewModel
-        self.panelController = PanelController(viewModel: viewModel)
+        self.panelController = PanelController(viewModel: viewModel, preferences: preferences)
     }
 
     func start() {

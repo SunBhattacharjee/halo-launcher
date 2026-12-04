@@ -1,6 +1,11 @@
 import Foundation
 import Combine
 
+enum DismissReason {
+    case cancelled
+    case performedAction
+}
+
 final class SearchViewModel: ObservableObject {
     @Published private(set) var query = ""
     @Published private(set) var results: [ResultItem] = []
@@ -8,18 +13,38 @@ final class SearchViewModel: ObservableObject {
     @Published private(set) var mode: SearchMode = .all
     @Published private(set) var confirmingID: String?
     @Published private(set) var notice: PanelNotice?
+    @Published private(set) var placeholderText = PlaceholderPicker.classicText
+    @Published private(set) var placeholderGeneration = 0
 
-    var onDismiss: (() -> Void)?
+    var onDismiss: ((DismissReason) -> Void)?
     private let engine: QueryEngine
     private let usage: UsageStore
+    private let preferences: Preferences
+    private let weatherService: WeatherService
+    private var placeholderPicker = PlaceholderPicker()
     private var preservesSelection = false
 
-    init(engine: QueryEngine, usage: UsageStore) {
+    init(
+        engine: QueryEngine,
+        usage: UsageStore,
+        preferences: Preferences = .shared,
+        weatherService: WeatherService = WeatherService()
+    ) {
         self.engine = engine
         self.usage = usage
+        self.preferences = preferences
+        self.weatherService = weatherService
     }
 
     var placeholder: String { mode.placeholder }
+
+    var usesOverlayPlaceholder: Bool {
+        mode == .all && preferences.placeholderStyle == .living
+    }
+
+    var animatesPlaceholder: Bool {
+        preferences.panelAnimationsEnabled
+    }
 
     var selectedItem: ResultItem? {
         results.indices.contains(selectedIndex) ? results[selectedIndex] : nil
@@ -27,6 +52,24 @@ final class SearchViewModel: ObservableObject {
 
     func reset(mode: SearchMode, query: String = "") {
         self.mode = mode
+        if mode == .all {
+            let now = Date()
+            let weather = weatherService.currentReading(for: preferences.weatherLocation, now: now)
+            placeholderText = placeholderPicker.next(
+                style: preferences.placeholderStyle,
+                categories: preferences.placeholderCategories,
+                now: now,
+                weather: weather,
+                unit: preferences.weatherUnit
+            )
+            placeholderGeneration &+= 1
+            weatherService.refreshInBackgroundIfNeeded(
+                style: preferences.placeholderStyle,
+                categories: preferences.placeholderCategories,
+                location: preferences.weatherLocation,
+                now: now
+            )
+        }
         setQuery(query)
     }
 
@@ -37,7 +80,7 @@ final class SearchViewModel: ObservableObject {
     func performNoticeAction() {
         let action = notice?.action
         notice = nil
-        onDismiss?()
+        onDismiss?(.performedAction)
         action?()
     }
 
@@ -80,7 +123,7 @@ final class SearchViewModel: ObservableObject {
         }
         if let tryPerform = action.tryPerform {
             if tryPerform() {
-                onDismiss?()
+                onDismiss?(.performedAction)
             } else {
                 refresh()
             }
@@ -88,7 +131,7 @@ final class SearchViewModel: ObservableObject {
         }
         let dismisses = action.dismissCheck?() ?? action.dismissesPanel
         if dismisses {
-            onDismiss?()
+            onDismiss?(.performedAction)
         }
         action.perform()
         if !dismisses {
@@ -103,7 +146,7 @@ final class SearchViewModel: ObservableObject {
 
     func cancel() {
         if query.isEmpty {
-            onDismiss?()
+            onDismiss?(.cancelled)
         } else {
             setQuery("")
         }

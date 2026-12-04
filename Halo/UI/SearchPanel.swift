@@ -25,21 +25,33 @@ final class SearchPanel: NSPanel {
 }
 
 enum PanelChrome {
-    static func makeContentView(hosting: NSView) -> NSView {
+    static func makeContentView(hosting: NSView) -> (root: NSView, animationView: NSView) {
+        let root = NSView()
+        root.wantsLayer = true
+
         let effect = NSVisualEffectView()
+        effect.wantsLayer = true
         effect.material = .popover
         effect.blendingMode = .behindWindow
         effect.state = .active
         effect.maskImage = roundedMask(radius: Layout.cornerRadius)
+        effect.translatesAutoresizingMaskIntoConstraints = false
+
         hosting.translatesAutoresizingMaskIntoConstraints = false
         effect.addSubview(hosting)
+        root.addSubview(effect)
+
         NSLayoutConstraint.activate([
+            effect.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            effect.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            effect.topAnchor.constraint(equalTo: root.topAnchor),
+            effect.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             hosting.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
             hosting.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
             hosting.topAnchor.constraint(equalTo: effect.topAnchor),
             hosting.bottomAnchor.constraint(equalTo: effect.bottomAnchor)
         ])
-        return effect
+        return (root, effect)
     }
 
     private static func roundedMask(radius: CGFloat) -> NSImage {

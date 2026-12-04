@@ -24,7 +24,6 @@ struct PanelNotice: Identifiable {
 
     static var accessibilityNeeded: PanelNotice {
         PanelNotice(message: "Copied. Allow Accessibility so Halo can paste for you.", actionTitle: "Open Settings") {
-            Permissions.requestAccessibility()
             Permissions.openAccessibilitySettings()
         }
     }

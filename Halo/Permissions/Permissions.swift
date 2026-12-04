@@ -12,6 +12,8 @@ enum Permissions {
     }
 
     static func openAccessibilitySettings() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     }
 

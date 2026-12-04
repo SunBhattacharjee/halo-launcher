@@ -408,7 +408,6 @@ struct PermissionsSettingsView: View {
                     detail: "Needed to paste from clipboard history, control media keys and read selected text.",
                     granted: accessibilityGranted
                 ) {
-                    Permissions.requestAccessibility()
                     Permissions.openAccessibilitySettings()
                 }
                 PermissionRow(

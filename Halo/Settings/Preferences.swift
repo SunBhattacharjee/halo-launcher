@@ -19,6 +19,7 @@ final class Preferences: ObservableObject, KeywordSource {
     @Published var weatherLocation: WeatherLocation? { didSet { saveOptional(weatherLocation, .weatherLocation) } }
     @Published var weatherUnit: TemperatureUnit { didSet { save(weatherUnit, .weatherUnit) } }
     @Published var panelAnimationsEnabled: Bool { didSet { save(panelAnimationsEnabled, .panelAnimationsEnabled) } }
+    @Published var baseTimeZoneID: String { didSet { save(baseTimeZoneID, .baseTimeZoneID) } }
 
     private enum Key: String {
         case launcherHotkey
@@ -36,6 +37,7 @@ final class Preferences: ObservableObject, KeywordSource {
         case weatherLocation
         case weatherUnit
         case panelAnimationsEnabled
+        case baseTimeZoneID
     }
 
     static let defaultIgnoredApps = [
@@ -67,6 +69,11 @@ final class Preferences: ObservableObject, KeywordSource {
         weatherLocation = Self.load(.weatherLocation)
         weatherUnit = Self.load(.weatherUnit) ?? .localeDefault
         panelAnimationsEnabled = Self.load(.panelAnimationsEnabled) ?? true
+        baseTimeZoneID = Self.load(.baseTimeZoneID) ?? ""
+    }
+
+    var baseTimeZone: TimeZone {
+        TimeZone(identifier: baseTimeZoneID) ?? .current
     }
 
     func keywords(for feature: KeywordFeature) -> [String] {
@@ -97,7 +104,8 @@ final class Preferences: ObservableObject, KeywordSource {
             placeholderCategories: placeholderCategories,
             weatherLocation: weatherLocation,
             weatherUnit: weatherUnit,
-            panelAnimationsEnabled: panelAnimationsEnabled
+            panelAnimationsEnabled: panelAnimationsEnabled,
+            baseTimeZoneID: baseTimeZoneID
         )
     }
 
@@ -132,6 +140,9 @@ final class Preferences: ObservableObject, KeywordSource {
         }
         if let animations = snapshot.panelAnimationsEnabled {
             panelAnimationsEnabled = animations
+        }
+        if let zone = snapshot.baseTimeZoneID, zone.isEmpty || TimeZone(identifier: zone) != nil {
+            baseTimeZoneID = zone
         }
     }
 

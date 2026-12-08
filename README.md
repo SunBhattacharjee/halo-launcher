@@ -88,6 +88,8 @@ brew install xcodegen && xcodegen generate && open Halo.xcodeproj
 | `clip invoice` | Search clipboard history from the main bar |
 | `f report`, `find budget` | Search file names in your chosen folders (via Spotlight) |
 | `out`, `out air` | Switch audio output (speakers, AirPods, displays, AirPlay) |
+| `12usd to inr`, `12$ to inr`, `100 euro to inr` | Convert currencies (↩ copies, ⌘↩ pastes) |
+| `12usd`, `€30` | Convert into your base currency (Settings › Search) |
 
 Keywords followed by a space (`clip`, `f`/`find`, `out`, and web search keywords such as `g`) show only that feature's results. Without the space, they search everything as usual, so `f` alone still finds apps. Every built-in keyword can be changed in **Settings › Keywords**.
 
@@ -104,7 +106,7 @@ Open **Settings…** from the menu bar icon (or ⌘, while its menu is open).
 | General | Hotkeys, Launch at login, and **Backup**: Export Settings… / Import Settings… to move settings between Macs (clipboard history is never exported) |
 | Appearance | Living placeholder lines (word of the day, movie quotes, jokes, quotes, tips, greetings), optional city/postal-code morning weather (Open-Meteo, no location permissions), and panel open/close animations |
 | Web Search | Add, edit or disable keyword searches and choose fallbacks. Halo warns if a keyword is already used by a built-in feature |
-| Search | Turn file search on or off and choose which folders it covers (Desktop, Documents and Downloads by default) |
+| Search | Turn file search on or off, choose which folders it covers (Desktop, Documents and Downloads by default), and pick the base currency (Automatic follows your Mac's region) |
 | Keywords | Change the trigger keywords for clipboard, file search, audio output and other built-in features. Halo blocks keywords already used by another feature |
 | Clipboard | History on/off, how many items to keep, apps to ignore, Clear History |
 | Permissions | Accessibility status, plus shortcuts to Automation settings |
@@ -122,7 +124,8 @@ If a hotkey you pick is already used by macOS (for example ⌘Space while Spotli
 ## Where data lives
 
 - **Settings:** the `com.sunbhattacharjee.halo` preferences domain.
-- **Clipboard history, images and learned rankings:** `~/Library/Application Support/Halo/`.
+- **Clipboard history, images, learned rankings and cached exchange rates:** `~/Library/Application Support/Halo/`.
+- **Exchange rates** come from ExchangeRate-API (Frankfurter as fallback), refresh every 12 hours, and keep working offline from the last download.
 
 ## Architecture
 

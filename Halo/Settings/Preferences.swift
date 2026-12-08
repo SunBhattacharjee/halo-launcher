@@ -19,6 +19,7 @@ final class Preferences: ObservableObject, KeywordSource {
     @Published var weatherLocation: WeatherLocation? { didSet { saveOptional(weatherLocation, .weatherLocation) } }
     @Published var weatherUnit: TemperatureUnit { didSet { save(weatherUnit, .weatherUnit) } }
     @Published var panelAnimationsEnabled: Bool { didSet { save(panelAnimationsEnabled, .panelAnimationsEnabled) } }
+    @Published var baseCurrency: String { didSet { save(baseCurrency, .baseCurrency) } }
 
     private enum Key: String {
         case launcherHotkey
@@ -36,6 +37,7 @@ final class Preferences: ObservableObject, KeywordSource {
         case weatherLocation
         case weatherUnit
         case panelAnimationsEnabled
+        case baseCurrency
     }
 
     static let defaultIgnoredApps = [
@@ -67,6 +69,7 @@ final class Preferences: ObservableObject, KeywordSource {
         weatherLocation = Self.load(.weatherLocation)
         weatherUnit = Self.load(.weatherUnit) ?? .localeDefault
         panelAnimationsEnabled = Self.load(.panelAnimationsEnabled) ?? true
+        baseCurrency = Self.sanitizedCurrency(Self.load(.baseCurrency) ?? "")
     }
 
     func keywords(for feature: KeywordFeature) -> [String] {
@@ -97,7 +100,8 @@ final class Preferences: ObservableObject, KeywordSource {
             placeholderCategories: placeholderCategories,
             weatherLocation: weatherLocation,
             weatherUnit: weatherUnit,
-            panelAnimationsEnabled: panelAnimationsEnabled
+            panelAnimationsEnabled: panelAnimationsEnabled,
+            baseCurrency: baseCurrency
         )
     }
 
@@ -133,6 +137,14 @@ final class Preferences: ObservableObject, KeywordSource {
         if let animations = snapshot.panelAnimationsEnabled {
             panelAnimationsEnabled = animations
         }
+        if let currency = snapshot.baseCurrency {
+            baseCurrency = Self.sanitizedCurrency(currency)
+        }
+    }
+
+    static func sanitizedCurrency(_ code: String) -> String {
+        let upper = code.trimmingCharacters(in: .whitespaces).uppercased()
+        return CurrencyCatalog.isValidCode(upper) ? upper : ""
     }
 
     private static func load<T: Decodable>(_ key: Key) -> T? {

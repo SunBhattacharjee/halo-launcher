@@ -39,6 +39,7 @@ final class AppEnvironment {
                 ClipboardProvider(store: clipboardStore, paster: paster, keywords: preferences, notify: notify),
                 SnippetsProvider(store: snippetStore, paster: paster, keywords: preferences, notify: notify),
                 AudioOutputProvider(keywords: preferences, notify: notify),
+                CalculatorProvider(paster: paster, notify: notify),
                 webSearch
             ],
             asyncProviders: [FileSearchProvider(preferences: preferences, notify: notify)],

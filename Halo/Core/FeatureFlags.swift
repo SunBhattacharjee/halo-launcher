@@ -9,12 +9,13 @@ enum Feature: String, CaseIterable {
     case fileSearch
     case contextSearch
     case audioOutput
+    case calculator
 }
 
 enum FeatureFlags {
     static func isEnabled(_ feature: Feature) -> Bool {
         switch feature {
-        case .appLauncher, .webSearch, .systemCommands, .clipboard:
+        case .appLauncher, .webSearch, .systemCommands, .clipboard, .calculator:
             return true
         case .fileSearch, .audioOutput:
             return flag(feature, default: true)

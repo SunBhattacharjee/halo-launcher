@@ -1,0 +1,113 @@
+import Foundation
+
+enum ExpressionEvaluator {
+    static func evaluate(_ text: String) -> Double? {
+        let normalized = text
+            .replacingOccurrences(of: "×", with: "*")
+            .replacingOccurrences(of: "÷", with: "/")
+            .replacingOccurrences(of: ",", with: "")
+        guard normalized.contains(where: \.isNumber), isMathLike(normalized) else { return nil }
+        var parser = Parser(Array(normalized.filter { !$0.isWhitespace }))
+        guard let value = parser.parse(), value.isFinite else { return nil }
+        return value
+    }
+
+    static func format(_ value: Double) -> String {
+        if value == value.rounded(), abs(value) < 1e15 {
+            return String(format: "%.0f", value + 0)
+        }
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.maximumSignificantDigits = 10
+        formatter.maximumFractionDigits = 10
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+
+    private static func isMathLike(_ text: String) -> Bool {
+        let allowed = Set("0123456789.+-*/^%() ")
+        guard text.allSatisfy({ allowed.contains($0) }) else { return false }
+        return text.contains(where: { "+-*/^%()".contains($0) }) && text.dropFirst().contains(where: { !$0.isNumber && $0 != "." && $0 != " " })
+    }
+
+    private struct Parser {
+        private let chars: [Character]
+        private var index = 0
+
+        init(_ chars: [Character]) {
+            self.chars = chars
+        }
+
+        mutating func parse() -> Double? {
+            guard let value = expression(), index == chars.count else { return nil }
+            return value
+        }
+
+        private var peek: Character? { index < chars.count ? chars[index] : nil }
+
+        private mutating func expression() -> Double? {
+            guard var result = term() else { return nil }
+            while let op = peek, op == "+" || op == "-" {
+                index += 1
+                guard let rhs = term() else { return nil }
+                result = op == "+" ? result + rhs : result - rhs
+            }
+            return result
+        }
+
+        private mutating func term() -> Double? {
+            guard var result = unary() else { return nil }
+            while let op = peek, op == "*" || op == "/" {
+                index += 1
+                guard let rhs = unary() else { return nil }
+                result = op == "*" ? result * rhs : result / rhs
+            }
+            return result
+        }
+
+        private mutating func unary() -> Double? {
+            if peek == "-" {
+                index += 1
+                return unary().map { -$0 }
+            }
+            if peek == "+" {
+                index += 1
+                return unary()
+            }
+            return power()
+        }
+
+        private mutating func power() -> Double? {
+            guard var base = postfix() else { return nil }
+            if peek == "^" {
+                index += 1
+                guard let exponent = unary() else { return nil }
+                base = pow(base, exponent)
+            }
+            return base
+        }
+
+        private mutating func postfix() -> Double? {
+            guard var value = primary() else { return nil }
+            while peek == "%" {
+                index += 1
+                value /= 100
+            }
+            return value
+        }
+
+        private mutating func primary() -> Double? {
+            if peek == "(" {
+                index += 1
+                guard let value = expression(), peek == ")" else { return nil }
+                index += 1
+                return value
+            }
+            let start = index
+            while let c = peek, c.isNumber || c == "." { index += 1 }
+            guard index > start else { return nil }
+            return Double(String(chars[start..<index]))
+        }
+    }
+}

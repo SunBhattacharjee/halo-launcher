@@ -41,6 +41,8 @@ enum ExpressionEvaluator {
         private let chars: [Character]
         private var index = 0
         private var depth = 0
+        private var lastWasPercent = false
+        private var termIsPercent = false
         private static let maxDepth = 256
 
         init(_ chars: [Character]) {
@@ -58,7 +60,8 @@ enum ExpressionEvaluator {
             guard var result = term() else { return nil }
             while let op = peek, op == "+" || op == "-" {
                 index += 1
-                guard let rhs = term() else { return nil }
+                guard var rhs = term() else { return nil }
+                if termIsPercent { rhs *= result }
                 result = op == "+" ? result + rhs : result - rhs
             }
             return result
@@ -66,11 +69,14 @@ enum ExpressionEvaluator {
 
         private mutating func term() -> Double? {
             guard var result = unary() else { return nil }
+            var isPercent = lastWasPercent
             while let op = peek, op == "*" || op == "/" {
                 index += 1
                 guard let rhs = unary() else { return nil }
                 result = op == "*" ? result * rhs : result / rhs
+                isPercent = false
             }
+            termIsPercent = isPercent
             return result
         }
 
@@ -95,16 +101,20 @@ enum ExpressionEvaluator {
                 index += 1
                 guard let exponent = unary() else { return nil }
                 base = pow(base, exponent)
+                lastWasPercent = false
             }
             return base
         }
 
         private mutating func postfix() -> Double? {
             guard var value = primary() else { return nil }
+            var isPercent = false
             while peek == "%" {
                 index += 1
                 value /= 100
+                isPercent = true
             }
+            lastWasPercent = isPercent
             return value
         }
 

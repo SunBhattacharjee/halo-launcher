@@ -16,6 +16,10 @@ final class CalculatorTests: XCTestCase {
     func testPercent() throws {
         XCTAssertEqual(ExpressionEvaluator.evaluate("50%+1"), 1.5)
         XCTAssertEqual(try XCTUnwrap(ExpressionEvaluator.evaluate("200*15%")), 30, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(ExpressionEvaluator.evaluate("200+10%")), 220, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(ExpressionEvaluator.evaluate("200-10%")), 180, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(ExpressionEvaluator.evaluate("200+10%*2")), 200.2, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(ExpressionEvaluator.evaluate("(200+10%)*2")), 440, accuracy: 1e-9)
     }
 
     func testRejectsNonMath() {

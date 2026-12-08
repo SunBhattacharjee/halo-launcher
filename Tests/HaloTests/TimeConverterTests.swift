@@ -30,6 +30,7 @@ final class TimeConverterTests: XCTestCase {
         XCTAssertEqual(title("1am ist to utc"), "7:30 PM UTC (-1 day)")
         XCTAssertEqual(title("noon new york to london"), "5:00 PM GMT")
         XCTAssertEqual(title("5pm utc+5:30 to utc"), "11:30 AM UTC")
+        XCTAssertEqual(title("5pm london time to ist"), "10:30 PM IST")
     }
 
     func testBareTimeWithZoneUsesBaseZone() throws {
@@ -73,6 +74,8 @@ final class TimeConverterTests: XCTestCase {
         XCTAssertEqual(TimeZoneResolver.zone(named: "gmt-4")?.secondsFromGMT(), -4 * 3600)
         XCTAssertNil(TimeZoneResolver.zone(named: "utc+15"))
         XCTAssertNil(TimeZoneResolver.zone(named: "usd"))
+        XCTAssertEqual(TimeZoneResolver.zone(named: "America/Los_Angeles")?.identifier, "America/Los_Angeles")
+        XCTAssertEqual(TimeZoneResolver.zone(named: "eastern time")?.identifier, "America/New_York")
         XCTAssertEqual(TimeZoneResolver.offsetLabel(19_800), "UTC+5:30")
         XCTAssertEqual(TimeZoneResolver.offsetLabel(-14_400), "UTC-4")
     }

@@ -5,12 +5,18 @@ struct TimeZoneSettingsSection: View {
 
     private static let identifiers = TimeZone.knownTimeZoneIdentifiers.sorted()
 
+    private var identifiers: [String] {
+        let selected = preferences.baseTimeZoneID
+        guard !selected.isEmpty, !Self.identifiers.contains(selected) else { return Self.identifiers }
+        return [selected] + Self.identifiers
+    }
+
     var body: some View {
         Section {
             Picker("Base time zone", selection: $preferences.baseTimeZoneID) {
                 Text("System (\(TimeZone.current.identifier))").tag("")
                 Divider()
-                ForEach(Self.identifiers, id: \.self) { identifier in
+                ForEach(identifiers, id: \.self) { identifier in
                     Text(Self.label(for: identifier)).tag(identifier)
                 }
             }

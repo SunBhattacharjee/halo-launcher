@@ -84,16 +84,14 @@ enum DateQuery {
     private static func resolve(year: Int?, month: Int, day: Int, today: Date, preferFuture: Bool, calendar: Calendar) -> Date? {
         guard let year else {
             let current = calendar.component(.year, from: today)
-            guard let candidate = make(year: current, month: month, day: day, calendar: calendar) else {
-                return make(year: current + (preferFuture ? 1 : -1), month: month, day: day, calendar: calendar)
+            let step = preferFuture ? 1 : -1
+            for offset in 0...8 {
+                guard let candidate = make(year: current + offset * step, month: month, day: day, calendar: calendar) else { continue }
+                if preferFuture, candidate < today { continue }
+                if !preferFuture, candidate > today { continue }
+                return candidate
             }
-            if preferFuture, candidate < today {
-                return make(year: current + 1, month: month, day: day, calendar: calendar)
-            }
-            if !preferFuture, candidate > today {
-                return make(year: current - 1, month: month, day: day, calendar: calendar)
-            }
-            return candidate
+            return nil
         }
         return make(year: year, month: month, day: day, calendar: calendar)
     }

@@ -28,6 +28,7 @@ final class DateQueryTests: XCTestCase {
         XCTAssertEqual(evaluate("days until 2027-01-01"), .countdown(days: 24, target: day(2027, 1, 1), inWeeks: false))
         XCTAssertEqual(evaluate("days until sept 1, 2027"), .countdown(days: 267, target: day(2027, 9, 1), inWeeks: false))
         XCTAssertEqual(evaluate("days until today"), .countdown(days: 0, target: day(2026, 12, 8), inWeeks: false))
+        XCTAssertEqual(evaluate("days until feb 29"), .countdown(days: 448, target: day(2028, 2, 29), inWeeks: false))
         XCTAssertEqual(evaluate("weeks until dec 25"), .countdown(days: 17, target: day(2026, 12, 25), inWeeks: true))
     }
 

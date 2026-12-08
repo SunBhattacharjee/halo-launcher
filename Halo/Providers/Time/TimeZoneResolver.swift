@@ -63,7 +63,7 @@ enum TimeZoneResolver {
     private static let identifiersByName: [String: String] = {
         var table: [String: String] = [:]
         for identifier in TimeZone.knownTimeZoneIdentifiers {
-            table[identifier.lowercased()] = identifier
+            table[identifier.lowercased().replacingOccurrences(of: "_", with: " ")] = identifier
             if let city = identifier.split(separator: "/").last {
                 let name = city.replacingOccurrences(of: "_", with: " ").lowercased()
                 if table[name] == nil { table[name] = identifier }
@@ -91,8 +91,11 @@ enum TimeZoneResolver {
         let name = TextPattern.normalize(raw.replacingOccurrences(of: "_", with: " "))
         guard !name.isEmpty else { return nil }
         if let offset = offsetZone(name) { return offset }
-        guard let identifier = identifiersByName[name] else { return nil }
-        return TimeZone(identifier: identifier)
+        if let identifier = identifiersByName[name] { return TimeZone(identifier: identifier) }
+        if name.hasSuffix(" time") {
+            return zone(named: String(name.dropLast(" time".count)))
+        }
+        return nil
     }
 
     static func label(for zone: TimeZone, at date: Date) -> String {

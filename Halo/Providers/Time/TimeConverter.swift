@@ -35,11 +35,9 @@ enum TimeConverter {
         if case .some(.none) = target { return nil }
         let from = source.flatMap { $0 } ?? base
         let to = target.flatMap { $0 } ?? base
-        if targetName == nil {
-            if case .time(_, _, true) = clock { return nil }
-            if from.identifier == base.identifier { return nil }
-        }
+        if targetName == nil, case .time(_, _, true) = clock { return nil }
         guard let instant = instant(for: clock, in: from, now: now) else { return nil }
+        if targetName == nil, from.secondsFromGMT(for: instant) == base.secondsFromGMT(for: instant) { return nil }
         return Conversion(instant: instant, from: from, to: to, toIsBase: targetName == nil)
     }
 

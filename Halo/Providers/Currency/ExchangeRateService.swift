@@ -25,6 +25,7 @@ final class ExchangeRateService {
     private let lock = NSLock()
     private var cached: ExchangeRates?
     private var isLoadingCache: Bool
+    private var refreshDeferred = false
     private var isFetching = false
     private var lastFetchFailed = false
     private var lastAttemptAt = Date.distantPast
@@ -63,6 +64,9 @@ final class ExchangeRateService {
 
     func refreshIfNeeded(now: Date = Date()) {
         lock.lock()
+        if isLoadingCache {
+            refreshDeferred = true
+        }
         let shouldFetch = !isLoadingCache
             && !isFetching
             && now.timeIntervalSince(lastAttemptAt) >= Self.retryCooldown
@@ -92,9 +96,13 @@ final class ExchangeRateService {
             cached = loaded
         }
         isLoadingCache = false
+        let deferred = refreshDeferred
+        refreshDeferred = false
         lock.unlock()
         notify()
-        refreshIfNeeded()
+        if deferred {
+            refreshIfNeeded()
+        }
     }
 
     private func fetch(from sources: ArraySlice<Source>) {

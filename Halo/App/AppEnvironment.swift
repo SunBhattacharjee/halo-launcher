@@ -51,7 +51,6 @@ final class AppEnvironment {
         webSearch.builtInKeywords = { [weak engine] in engine?.builtInKeywords() ?? [] }
         let viewModel = SearchViewModel(engine: engine, usage: usage, preferences: preferences, weatherService: weatherService)
         relay.deliver = { [weak viewModel] notice in viewModel?.post(notice) }
-        exchangeRates.onUpdate = { [weak viewModel] in viewModel?.refresh() }
 
         self.noticeRelay = relay
         self.engine = engine
@@ -66,6 +65,10 @@ final class AppEnvironment {
         self.exchangeRates = exchangeRates
         self.viewModel = viewModel
         self.panelController = PanelController(viewModel: viewModel, preferences: preferences)
+        exchangeRates.onUpdate = { [weak self] in
+            guard let self, self.panelController.isVisible else { return }
+            self.viewModel.refresh()
+        }
     }
 
     func start() {

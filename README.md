@@ -125,7 +125,7 @@ If a hotkey you pick is already used by macOS (for example ⌘Space while Spotli
 
 - **Settings:** the `com.sunbhattacharjee.halo` preferences domain.
 - **Clipboard history, images, learned rankings and cached exchange rates:** `~/Library/Application Support/Halo/`.
-- **Exchange rates** come from ExchangeRate-API (Frankfurter as fallback), refresh every 12 hours, and keep working offline from the last download.
+- **Exchange rates** come from ExchangeRate-API (Frankfurter as fallback), refresh at most every 12 hours when you convert, and keep working offline from the last download.
 
 ## Architecture
 

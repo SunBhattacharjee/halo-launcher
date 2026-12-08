@@ -16,7 +16,7 @@ struct CurrencySettingsSection: View {
             Text("Currency")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Type 12 usd to convert into your base currency, or 12 usd to eur for any other. Rates refresh every 12 hours and work offline from the last download.")
+                Text("Type 12 usd to convert into your base currency, or 12 usd to eur for any other. Rates refresh at most every 12 hours and work offline from the last download.")
                 Link("Rates by ExchangeRate-API", destination: URL(string: "https://www.exchangerate-api.com")!)
             }
             .foregroundStyle(.secondary)

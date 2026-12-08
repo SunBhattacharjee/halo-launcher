@@ -5,16 +5,22 @@ enum ExpressionEvaluator {
         let normalized = text
             .replacingOccurrences(of: "×", with: "*")
             .replacingOccurrences(of: "÷", with: "/")
-            .replacingOccurrences(of: ",", with: "")
-        guard normalized.contains(where: \.isNumber), isMathLike(normalized) else { return nil }
+            .replacingOccurrences(of: #"(?<=\d),(?=\d{3}(?!\d))"#, with: "", options: .regularExpression)
+        guard normalized.contains(where: \.isNumber), isMathLike(normalized),
+              normalized.range(of: #"[0-9.]\s+[0-9.]"#, options: .regularExpression) == nil else { return nil }
         var parser = Parser(Array(normalized.filter { !$0.isWhitespace }))
         guard let value = parser.parse(), value.isFinite else { return nil }
         return value
     }
 
     static func format(_ value: Double) -> String {
-        if value == value.rounded(), abs(value) < 1e15 {
-            return String(format: "%.0f", value + 0)
+        if value == 0 { return "0" }
+        let magnitude = abs(value)
+        if magnitude >= 1e21 || magnitude < 1e-6 {
+            return String(format: "%.10g", value)
+        }
+        if value == value.rounded() {
+            return String(format: "%.0f", value)
         }
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -34,6 +40,8 @@ enum ExpressionEvaluator {
     private struct Parser {
         private let chars: [Character]
         private var index = 0
+        private var depth = 0
+        private static let maxDepth = 256
 
         init(_ chars: [Character]) {
             self.chars = chars
@@ -67,6 +75,9 @@ enum ExpressionEvaluator {
         }
 
         private mutating func unary() -> Double? {
+            depth += 1
+            defer { depth -= 1 }
+            guard depth <= Self.maxDepth else { return nil }
             if peek == "-" {
                 index += 1
                 return unary().map { -$0 }
@@ -100,7 +111,9 @@ enum ExpressionEvaluator {
         private mutating func primary() -> Double? {
             if peek == "(" {
                 index += 1
-                guard let value = expression(), peek == ")" else { return nil }
+                depth += 1
+                defer { depth -= 1 }
+                guard depth <= Self.maxDepth, let value = expression(), peek == ")" else { return nil }
                 index += 1
                 return value
             }

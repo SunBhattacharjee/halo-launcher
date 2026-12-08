@@ -24,6 +24,10 @@ final class CalculatorTests: XCTestCase {
         XCTAssertNil(ExpressionEvaluator.evaluate("2+"))
         XCTAssertNil(ExpressionEvaluator.evaluate("1/0"))
         XCTAssertNil(ExpressionEvaluator.evaluate("(2+3"))
+        XCTAssertNil(ExpressionEvaluator.evaluate("12 34+1"))
+        XCTAssertNil(ExpressionEvaluator.evaluate("1,5+1"))
+        XCTAssertNil(ExpressionEvaluator.evaluate(String(repeating: "(", count: 100_000) + "1"))
+        XCTAssertEqual(ExpressionEvaluator.evaluate("1,000+5"), 1005)
     }
 
     func testFormatting() {
@@ -31,6 +35,8 @@ final class CalculatorTests: XCTestCase {
         XCTAssertEqual(ExpressionEvaluator.format(160000), "160000")
         XCTAssertEqual(ExpressionEvaluator.format(1.0 / 3.0), "0.3333333333")
         XCTAssertEqual(ExpressionEvaluator.format(-0.0), "0")
+        XCTAssertNotEqual(ExpressionEvaluator.format(1e-12), "0")
+        XCTAssertEqual(ExpressionEvaluator.format(1_152_921_504_606_846_976), "1152921504606846976")
     }
 
     func testUnitConversions() throws {
@@ -41,6 +47,8 @@ final class CalculatorTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(UnitConverter.convert("2 gb in mb")).value, 2000, accuracy: 0.0001)
         XCTAssertEqual(try XCTUnwrap(UnitConverter.convert("0 c to k")).value, 273.15, accuracy: 0.0001)
         XCTAssertEqual(try XCTUnwrap(UnitConverter.convert("5km in mi")).value, 3.10686, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(UnitConverter.convert("12 in to cm")).value, 30.48, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(UnitConverter.convert("1 ft in in")).value, 12, accuracy: 0.0001)
     }
 
     func testRejectsMismatchedOrUnknownUnits() {

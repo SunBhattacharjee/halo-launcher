@@ -27,7 +27,7 @@ enum UnitConverter {
             linear("mi", ["mi", "mile", "miles"], 1609.344),
             linear("yd", ["yd", "yard", "yards"], 0.9144),
             linear("ft", ["ft", "foot", "feet"], 0.3048),
-            linear("in", ["inch", "inches"], 0.0254)
+            linear("in", ["in", "inch", "inches"], 0.0254)
         ],
         [
             linear("kg", ["kg", "kilogram", "kilograms"], 1),
@@ -65,13 +65,13 @@ enum UnitConverter {
     ]
 
     static func convert(_ text: String) -> Result? {
-        let lowered = text.lowercased().replacingOccurrences(of: "°", with: "").replacingOccurrences(of: ",", with: "")
+        let lowered = text.lowercased().replacingOccurrences(of: "°", with: "").replacingOccurrences(of: #"(?<=\d),(?=\d{3}(?!\d))"#, with: "", options: .regularExpression)
         let trimmed = lowered.trimmingCharacters(in: .whitespaces)
         let numberEnd = trimmed.firstIndex(where: { !($0.isNumber || $0 == "." || $0 == "-") }) ?? trimmed.endIndex
         guard numberEnd > trimmed.startIndex, let amount = Double(trimmed[..<numberEnd]) else { return nil }
         let words = trimmed[numberEnd...].split(separator: " ").map(String.init)
-        guard let separator = words.firstIndex(where: { ["in", "to", "as"].contains($0) }),
-              separator > 0, separator < words.count - 1 else { return nil }
+        guard let separator = words.indices.dropFirst().first(where: { ["in", "to", "as"].contains(words[$0]) }),
+              separator < words.count - 1 else { return nil }
         let fromKey = words[..<separator].joined(separator: " ")
         let toKey = words[(separator + 1)...].joined(separator: " ")
         for units in categories {

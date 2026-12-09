@@ -52,7 +52,9 @@ struct ResultRow: View {
     private var hintText: Text? {
         if isSelected { return Text("↩").font(style.hintSymbolFont) }
         guard index < 9 else { return nil }
-        return Text("⌘").font(style.hintSymbolFont) + Text("\(index + 1)").font(style.hintFont)
+        let symbol = Text("⌘").font(style.hintSymbolFont)
+        let digit = Text(verbatim: "\(index + 1)").font(style.hintFont)
+        return Text("\(symbol)\(digit)")
     }
 }
 

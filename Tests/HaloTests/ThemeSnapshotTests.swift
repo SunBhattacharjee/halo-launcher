@@ -11,6 +11,7 @@ final class ThemeSnapshotTests: XCTestCase {
         }
         let directory = URL(fileURLWithPath: path, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        _ = NSApplication.shared
         BundledFonts.register(directory: ThemeTests.repoFontsDirectory)
 
         let styles: [ThemeStyle] = [.spotlight, .makeMono()]
@@ -46,6 +47,7 @@ final class ThemeSnapshotTests: XCTestCase {
         let hosting = NSHostingView(rootView: root)
         hosting.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: hosting.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: appearance)
         window.contentView = hosting
         hosting.layoutSubtreeIfNeeded()

@@ -27,6 +27,7 @@ struct ThemeStyle {
     let titleFont: Font
     let subtitleFont: Font
     let hintFont: Font
+    let hintSymbolFont: Font
     let symbolFont: Font
     let badgeFont: Font
     let badgeUppercased: Bool
@@ -68,6 +69,7 @@ struct ThemeStyle {
         titleFont: .system(size: 14, weight: .medium),
         subtitleFont: .system(size: 11.5),
         hintFont: .system(size: 12, weight: .medium),
+        hintSymbolFont: .system(size: 12, weight: .medium),
         symbolFont: .system(size: 15, weight: .medium),
         badgeFont: .system(size: 11, weight: .semibold),
         badgeUppercased: false,
@@ -95,7 +97,7 @@ struct ThemeStyle {
             selectedTitle: .primary,
             selectedSubtitle: .secondary,
             selectedHint: .primary,
-            hint: Color.secondary.opacity(0.7),
+            hint: .secondary,
             iconTile: .clear,
             selectedIconTile: .clear,
             iconTileBorder: Color.primary.opacity(0.2),
@@ -107,6 +109,7 @@ struct ThemeStyle {
             titleFont: mono(13, .medium),
             subtitleFont: mono(11),
             hintFont: mono(11),
+            hintSymbolFont: .system(size: 11, weight: .regular),
             symbolFont: .system(size: 13, weight: .regular),
             badgeFont: mono(10, .bold),
             badgeUppercased: true,

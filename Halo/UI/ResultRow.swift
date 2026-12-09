@@ -24,10 +24,8 @@ struct ResultRow: View {
                 }
             }
             Spacer(minLength: 8)
-            if let hint {
-                Text(hint)
-                    .font(style.hintFont)
-                    .foregroundStyle(isSelected ? style.selectedHint : style.hint)
+            if let hint = hintText {
+                hint.foregroundStyle(isSelected ? style.selectedHint : style.hint)
             }
         }
         .padding(.horizontal, 10)
@@ -51,9 +49,10 @@ struct ResultRow: View {
         isConfirming ? "Press ↩ again to confirm" : item.subtitle
     }
 
-    private var hint: String? {
-        if isSelected { return "↩" }
-        return index < 9 ? "⌘\(index + 1)" : nil
+    private var hintText: Text? {
+        if isSelected { return Text("↩").font(style.hintSymbolFont) }
+        guard index < 9 else { return nil }
+        return Text("⌘").font(style.hintSymbolFont) + Text("\(index + 1)").font(style.hintFont)
     }
 }
 

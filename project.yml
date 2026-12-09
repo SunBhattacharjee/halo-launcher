@@ -29,8 +29,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sunbhattacharjee.halo
         PRODUCT_NAME: Halo
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "0.4.0"
+        CURRENT_PROJECT_VERSION: "7"
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Automatic
         SWIFT_STRICT_CONCURRENCY: minimal

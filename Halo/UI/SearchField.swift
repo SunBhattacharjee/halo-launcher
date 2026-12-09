@@ -29,7 +29,7 @@ struct SearchField: NSViewRepresentable {
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = .systemFont(ofSize: 22, weight: .regular)
+        field.font = context.environment.themeStyle.fieldFont
         field.placeholderString = effectivePlaceholder
         field.cell?.usesSingleLineMode = true
         field.cell?.wraps = false
@@ -40,6 +40,10 @@ struct SearchField: NSViewRepresentable {
     }
 
     func updateNSView(_ field: NSTextField, context: Context) {
+        let font = context.environment.themeStyle.fieldFont
+        if field.font != font {
+            field.font = font
+        }
         if field.stringValue != viewModel.query {
             field.stringValue = viewModel.query
             bridge.moveCaretToEnd()

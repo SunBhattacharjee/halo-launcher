@@ -2,6 +2,10 @@
 
 Halo's optional living placeholder bundles human-authored entries from permissively licensed open-source datasets and uses free weather/geocoding services from the sources below.
 
+## Fonts
+
+- **[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)** v2.304 (Regular, Medium, SemiBold, Bold) — used by the Mono theme. Copyright 2020 The JetBrains Mono Project Authors. Licensed under the [SIL Open Font License 1.1](Support/Fonts/OFL.txt); the license ships inside the app at `Halo.app/Contents/Resources/Fonts/OFL.txt`.
+
 ## Weather & Geocoding
 
 - **[Open-Meteo](https://open-meteo.com/)** — Weather forecast and city geocoding data licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).

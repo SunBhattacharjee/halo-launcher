@@ -8,7 +8,7 @@ final class PanelController {
     private let viewModel: SearchViewModel
     private let preferences: Preferences
     private let panel: SearchPanel
-    private let animationView: NSView
+    private let animationView: NSVisualEffectView
     private let animator = PanelAnimator()
     private let fieldBridge: SearchFieldBridge
     private var keyMonitor: Any?
@@ -18,13 +18,13 @@ final class PanelController {
 
     init(viewModel: SearchViewModel, preferences: Preferences = .shared) {
         let bridge = SearchFieldBridge()
-        let hosting = NSHostingView(rootView: SearchView(viewModel: viewModel, bridge: bridge))
+        let hosting = NSHostingView(rootView: ThemedSearchView(viewModel: viewModel, preferences: preferences, bridge: bridge))
         hosting.sizingOptions = []
-        let chrome = PanelChrome.makeContentView(hosting: hosting)
+        let chrome = PanelChrome.makeContentView(hosting: hosting, style: .resolve(preferences.panelTheme))
         self.viewModel = viewModel
         self.preferences = preferences
         self.fieldBridge = bridge
-        self.animationView = chrome.animationView
+        self.animationView = chrome.effect
         panel = SearchPanel(contentRect: NSRect(x: 0, y: 0, width: Layout.width, height: Layout.fieldHeight))
         panel.contentView = chrome.root
         bind()
@@ -96,12 +96,22 @@ final class PanelController {
             .removeDuplicates { $0 == $1 }
             .sink { [weak self] rows, hasNotice in self?.resize(rows: rows, hasNotice: hasNotice) }
             .store(in: &cancellables)
+        preferences.$panelTheme
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] theme in self?.applyTheme(theme) }
+            .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
             .sink { [weak self] _ in
                 guard let self, self.isShowing else { return }
                 self.hide(animated: true)
             }
             .store(in: &cancellables)
+    }
+
+    private func applyTheme(_ theme: PanelTheme) {
+        PanelChrome.apply(.resolve(theme), to: animationView)
+        panel.invalidateShadow()
     }
 
     private func position(offsetY: CGFloat = 0) -> NSRect? {

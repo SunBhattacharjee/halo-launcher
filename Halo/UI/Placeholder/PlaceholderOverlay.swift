@@ -5,11 +5,12 @@ struct PlaceholderOverlay: View {
     let generation: Int
     let animated: Bool
 
+    @Environment(\.themeStyle) private var style
     @State private var isRevealed = false
 
     var body: some View {
         Text(text)
-            .font(.system(size: 17.5, weight: .regular))
+            .font(style.placeholderFont)
             .foregroundStyle(.secondary.opacity(0.8))
             .lineLimit(1)
             .truncationMode(.tail)

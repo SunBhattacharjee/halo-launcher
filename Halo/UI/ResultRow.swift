@@ -5,6 +5,7 @@ struct ResultRow: View {
     let index: Int
     let isSelected: Bool
     let isConfirming: Bool
+    @Environment(\.themeStyle) private var style
 
     var body: some View {
         HStack(spacing: 10) {
@@ -12,29 +13,38 @@ struct ResultRow: View {
                 .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .font(style.titleFont)
+                    .foregroundStyle(isSelected ? style.selectedTitle : Color.primary)
                     .lineLimit(1)
                 if !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(isSelected ? Color.white.opacity(0.8) : Color.secondary)
+                        .font(style.subtitleFont)
+                        .foregroundStyle(isSelected ? style.selectedSubtitle : Color.secondary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
             if let hint {
                 Text(hint)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.secondary.opacity(0.8))
+                    .font(style.hintFont)
+                    .foregroundStyle(isSelected ? style.selectedHint : style.hint)
             }
         }
         .padding(.horizontal, 10)
         .frame(height: Layout.rowHeight)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(isSelected ? Color.accentColor : Color.clear)
-        )
+        .background(selectionBackground)
+    }
+
+    private var selectionBackground: some View {
+        RoundedRectangle(cornerRadius: style.rowCornerRadius, style: .continuous)
+            .fill(isSelected ? style.selectionFill : Color.clear)
+            .overlay(alignment: .leading) {
+                if isSelected, let marker = style.selectionMarker {
+                    Rectangle()
+                        .fill(marker)
+                        .frame(width: 2)
+                }
+            }
     }
 
     private var subtitle: String {
@@ -50,6 +60,7 @@ struct ResultRow: View {
 struct ResultIconView: View {
     let icon: ResultIcon
     let isSelected: Bool
+    @Environment(\.themeStyle) private var style
 
     var body: some View {
         switch icon {
@@ -59,19 +70,27 @@ struct ResultIconView: View {
                 .interpolation(.high)
         case .symbol(let name):
             Image(systemName: name)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .font(style.symbolFont)
+                .foregroundStyle(isSelected ? style.selectedIconForeground : Color.primary)
                 .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(isSelected ? Color.white.opacity(0.2) : Color.primary.opacity(0.08))
-                )
+                .background(symbolTile)
         case .image(let url):
             Image(nsImage: IconCache.shared.thumbnail(for: url))
                 .resizable()
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 28, height: 28)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: style.thumbnailCornerRadius, style: .continuous))
         }
+    }
+
+    private var symbolTile: some View {
+        RoundedRectangle(cornerRadius: style.iconCornerRadius, style: .continuous)
+            .fill(isSelected ? style.selectedIconTile : style.iconTile)
+            .overlay {
+                if let border = style.iconTileBorder {
+                    RoundedRectangle(cornerRadius: style.iconCornerRadius, style: .continuous)
+                        .strokeBorder(border, lineWidth: 1)
+                }
+            }
     }
 }

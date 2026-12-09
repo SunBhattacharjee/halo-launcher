@@ -37,9 +37,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: TEMP dump snapshots
-        run: for f in build/theme-snapshots/*.png; do echo "SNAP_BEGIN $(basename $f)"; base64 -i "$f" | tr -d '\n'; echo; echo SNAP_END; done
-
       - name: Import signing certificate
         env:
           HALO_SIGNING_CERT: ${{ secrets.HALO_SIGNING_CERT }}

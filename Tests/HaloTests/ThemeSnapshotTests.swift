@@ -16,12 +16,12 @@ final class ThemeSnapshotTests: XCTestCase {
 
         let styles: [ThemeStyle] = [.spotlight, .makeMono()]
         let appearances: [(String, NSAppearance.Name)] = [("dark", .darkAqua), ("light", .aqua)]
-        let modes: [(String, SearchMode)] = [("launcher", .all), ("clipboard", .clipboard)]
+        let modes: [(String, SearchMode, String)] = [("launcher", .all, "term"), ("clipboard", .clipboard, "git"), ("empty", .all, "")]
 
         for style in styles {
             for (appearanceName, appearance) in appearances {
-                for (modeName, mode) in modes {
-                    let png = try render(style: style, appearance: appearance, mode: mode)
+                for (modeName, mode, query) in modes {
+                    let png = try render(style: style, appearance: appearance, mode: mode, query: query)
                     let name = "\(style.theme.rawValue)-\(modeName)-\(appearanceName).png"
                     try png.write(to: directory.appendingPathComponent(name))
                 }
@@ -30,15 +30,16 @@ final class ThemeSnapshotTests: XCTestCase {
     }
 
     @MainActor
-    private func render(style: ThemeStyle, appearance: NSAppearance.Name, mode: SearchMode) throws -> Data {
+    private func render(style: ThemeStyle, appearance: NSAppearance.Name, mode: SearchMode, query: String) throws -> Data {
         let usage = UsageStore()
         let engine = QueryEngine(providers: [SnapshotProvider()], asyncProviders: [], usage: usage)
         let viewModel = SearchViewModel(engine: engine, usage: usage, weatherService: WeatherService(loadCached: false))
-        viewModel.reset(mode: mode, query: mode == .all ? "term" : "git")
+        viewModel.reset(mode: mode, query: query)
         viewModel.moveSelection(by: 1)
 
         let size = NSSize(width: Layout.width, height: Layout.panelHeight(rows: viewModel.results.count))
-        let root = SearchView(viewModel: viewModel, bridge: SearchFieldBridge())
+        let bridge = SearchFieldBridge()
+        let root = SearchView(viewModel: viewModel, bridge: bridge)
             .environment(\.themeStyle, style)
             .background(style.background == nil ? Color(nsColor: .windowBackgroundColor) : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: style.panelCornerRadius, style: .continuous))
@@ -51,7 +52,9 @@ final class ThemeSnapshotTests: XCTestCase {
         window.appearance = NSAppearance(named: appearance)
         window.contentView = hosting
         hosting.layoutSubtreeIfNeeded()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        bridge.focus()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
 
         let scale: CGFloat = 2
         guard let rep = NSBitmapImageRep(

@@ -104,7 +104,7 @@ Open **Settings…** from the menu bar icon (or ⌘, while its menu is open).
 | Tab | What's there |
 |---|---|
 | General | Hotkeys, Launch at login, and **Backup**: Export Settings… / Import Settings… to move settings between Macs (clipboard history is never exported) |
-| Appearance | Living placeholder lines (word of the day, movie quotes, jokes, quotes, tips, greetings), optional city/postal-code morning weather (Open-Meteo, no location permissions), and panel open/close animations |
+| Appearance | Two themes: Spotlight (rounded, translucent) and Mono (square, flat, pure black/white, JetBrains Mono). Living placeholder lines (word of the day, movie quotes, jokes, quotes, tips, greetings), optional city/postal-code morning weather (Open-Meteo, no location permissions), and panel open/close animations |
 | Web Search | Add, edit or disable keyword searches and choose fallbacks. Halo warns if a keyword is already used by a built-in feature |
 | Search | Turn file search on or off, choose which folders it covers (Desktop, Documents and Downloads by default), and pick the base currency (Automatic follows your Mac's region) |
 | Keywords | Change the trigger keywords for clipboard, file search, audio output and other built-in features. Halo blocks keywords already used by another feature |

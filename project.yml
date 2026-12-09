@@ -14,6 +14,9 @@ targets:
     platform: macOS
     sources:
       - path: Halo
+      - path: Support/Fonts
+        type: folder
+        buildPhase: resources
     info:
       path: Halo/Resources/Info.plist
       properties:

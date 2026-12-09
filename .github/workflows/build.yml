@@ -25,7 +25,17 @@ jobs:
         run: swift --version
 
       - name: Unit tests
+        env:
+          HALO_SNAPSHOT_DIR: ${{ github.workspace }}/build/theme-snapshots
         run: swift test
+
+      - uses: actions/upload-artifact@v4
+        if: always() && !startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: Halo-theme-snapshots
+          path: build/theme-snapshots
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Import signing certificate
         env:

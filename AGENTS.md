@@ -60,6 +60,7 @@ Halo/
 │                   QueryEngine, UsageStore, Storage (AppPaths, JSONFile, Debouncer), FeatureFlags
 ├── UI/             SearchPanel (non-activating NSPanel), PanelChrome, Layout, PanelController,
 │                   SearchView, SearchViewModel, SearchField, ResultRow, PanelNotice / NoticeRelay, IconCache
+│   └── Theme/      PanelTheme (Spotlight / Mono), ThemeStyle (per-theme tokens via \.themeStyle), BundledFonts / MonoFont
 ├── Hotkeys/        Hotkey, HotkeyManager (Carbon RegisterEventHotKey), HotkeyStatus
 ├── Providers/
 │   ├── Apps/       AppIndex (directory scan + SpotlightAppQuery live updates), AppsProvider, AppLauncher
@@ -80,7 +81,7 @@ Halo/
 └── Permissions/    Permissions (Accessibility checks/prompts, System Settings deep links)
 
 Tests/HaloTests/    Pure-logic XCTest suites (@testable import Halo)
-Support/            Info.plist, Halo.entitlements, AppIcon.png (used by build-app.sh)
+Support/            Info.plist, Halo.entitlements, AppIcon.png, Fonts/ (JetBrains Mono + OFL.txt) (used by build-app.sh)
 scripts/            build-app.sh, make-dmg.sh, make-icon.sh
 Design/icon/        Icon concepts (SVG/PNG)
 ```
@@ -129,6 +130,7 @@ Keep new providers consistent with the existing score ranges so results rank pre
 - `SearchPanel` must remain `.nonactivatingPanel` with `canBecomeKey = true`, `canBecomeMain = false`, and `animationBehavior = .none` (custom Core Animation is driven by `PanelAnimator`). Stealing app activation breaks pasting (`⌘V`) into the previously active app.
 - **0 ms input delay & paste-safe dismiss:** `PanelController.show` must call `makeKeyAndOrderFront` and `fieldBridge.focus()` synchronously before `PanelAnimator.animateIn`. Running a result (`DismissReason.performedAction`) must call `hide(animated: false)` immediately so `ClipboardPaster`'s 60 ms `⌘V` never lands in Halo's search field; only `.cancelled` / toggle / resign-key animate out.
 - **Placeholder snappiness & sourcing:** `PlaceholderOverlay` must disappear via `.transition(.identity)` on the first keystroke with no timers ticking while open. All entries in `PlaceholderLibrary` must be human-sourced (credited in `CREDITS.md`) and ≤ 12 words (enforced by `PlaceholderLibraryTests`). `WeatherService` must never block `show()`, only fetches in the morning (5 am–12 pm) at most once every 3 hours, and requires no location permissions.
+- **Themes:** every visual token in the panel (radii, colors, fonts) comes from `ThemeStyle` via `@Environment(\.themeStyle)`; don't hardcode new ones in views. Both themes share `Layout` heights. Mono fonts are bundled in `Support/Fonts` (copied by `build-app.sh`, registered at runtime by `BundledFonts`) and fall back only to `NSFont.monospacedSystemFont`. Set `HALO_SNAPSHOT_DIR` when running `swift test` to render theme PNGs (CI uploads them as `Halo-theme-snapshots`).
 - `Layout.panelHeight(rows:hasNotice:)` in `Halo/UI/Layout.swift` must match the exact heights, dividers (`1pt`), and paddings rendered in `Halo/UI/SearchView.swift`. If you add or resize chrome in `SearchView`, update `Layout.panelHeight` in the same change.
 - `SettingsWindowPresenter` intentionally toggles `NSApp.setActivationPolicy(.regular)` while Settings is open and restores `.accessory` on close so the Settings window can come to the front cleanly without leaving a permanent Dock icon.
 

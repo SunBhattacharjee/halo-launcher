@@ -1,37 +1,50 @@
 import SwiftUI
 
+struct ThemedSearchView: View {
+    @ObservedObject var viewModel: SearchViewModel
+    @ObservedObject var preferences: Preferences
+    let bridge: SearchFieldBridge
+
+    var body: some View {
+        SearchView(viewModel: viewModel, bridge: bridge)
+            .environment(\.themeStyle, ThemeStyle.resolve(preferences.panelTheme))
+    }
+}
+
 struct SearchView: View {
     @ObservedObject var viewModel: SearchViewModel
     let bridge: SearchFieldBridge
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.themeStyle) private var style
 
     var body: some View {
         VStack(spacing: 0) {
             header
             if let notice = viewModel.notice {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.1))
-                    .frame(height: 1)
+                Hairline(color: style.divider)
                 NoticeBanner(notice: notice, onAction: viewModel.performNoticeAction)
             }
             if !viewModel.results.isEmpty {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.1))
-                    .frame(height: 1)
+                Hairline(color: style.divider)
                 ResultsList(viewModel: viewModel)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background {
+            if let background = style.background {
+                Rectangle().fill(background)
+            }
+        }
         .overlay(
-            RoundedRectangle(cornerRadius: Layout.cornerRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+            RoundedRectangle(cornerRadius: style.panelCornerRadius, style: .continuous)
+                .strokeBorder(style.border, lineWidth: 1)
         )
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             Image(systemName: viewModel.mode.symbol)
-                .font(.system(size: 20, weight: .medium))
+                .font(style.modeIconFont)
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
             ZStack(alignment: .leading) {
@@ -47,40 +60,69 @@ struct SearchView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let badge = viewModel.mode.badge {
-                Text(badge)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(.quaternary))
+                ModeBadge(text: badge)
             }
         }
         .padding(.horizontal, 18)
         .frame(height: Layout.fieldHeight)
+    }
+
+    private struct Hairline: View {
+        let color: Color
+
+        var body: some View {
+            Rectangle()
+                .fill(color)
+                .frame(height: 1)
+        }
+    }
+}
+
+struct ModeBadge: View {
+    let text: String
+    @Environment(\.themeStyle) private var style
+
+    var body: some View {
+        Text(style.badgeUppercased ? text.uppercased() : text)
+            .font(style.badgeFont)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background { badgeShape }
+    }
+
+    @ViewBuilder
+    private var badgeShape: some View {
+        if style.isBoxy {
+            Rectangle().strokeBorder(style.border, lineWidth: 1)
+        } else {
+            Capsule().fill(.quaternary)
+        }
     }
 }
 
 struct NoticeBanner: View {
     let notice: PanelNotice
     let onAction: () -> Void
+    @Environment(\.themeStyle) private var style
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "info.circle")
                 .foregroundStyle(.secondary)
             Text(notice.message)
-                .font(.system(size: 12))
+                .font(style.noticeFont)
                 .lineLimit(1)
             Spacer(minLength: 8)
             if let title = notice.actionTitle {
                 Button(title, action: onAction)
                     .buttonStyle(.borderless)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(style.noticeActionFont)
             }
         }
         .padding(.horizontal, 18)
         .frame(height: Layout.noticeHeight)
-        .background(Color.accentColor.opacity(0.08))
+        .background(style.noticeBackground)
     }
 }
 

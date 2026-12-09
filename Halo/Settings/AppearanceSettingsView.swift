@@ -11,6 +11,20 @@ struct AppearanceSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker("Theme", selection: $preferences.panelTheme) {
+                    ForEach(PanelTheme.allCases) { theme in
+                        Text(theme.displayName).tag(theme)
+                    }
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Theme")
+            } footer: {
+                Text(preferences.panelTheme.summary + " Follows your Mac's light or dark mode.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Picker("Placeholder", selection: $preferences.placeholderStyle) {
                     ForEach(PlaceholderStyle.allCases) { style in
                         Text(style.displayName).tag(style)

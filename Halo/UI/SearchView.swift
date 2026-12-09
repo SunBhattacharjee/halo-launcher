@@ -88,11 +88,11 @@ struct ModeBadge: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background { background }
+            .background { badgeShape }
     }
 
     @ViewBuilder
-    private var background: some View {
+    private var badgeShape: some View {
         if style.isBoxy {
             Rectangle().strokeBorder(style.border, lineWidth: 1)
         } else {

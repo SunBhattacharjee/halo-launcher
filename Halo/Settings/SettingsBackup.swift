@@ -16,6 +16,7 @@ struct PreferencesSnapshot: Codable {
     var weatherLocation: WeatherLocation?
     var weatherUnit: TemperatureUnit?
     var panelAnimationsEnabled: Bool?
+    var baseTimeZoneID: String?
     var baseCurrency: String?
 }
 

@@ -51,6 +51,7 @@ struct GeneralSettingsView: View {
                 Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in LaunchAtLogin.set(enabled) }
             }
+            TimeZoneSettingsSection(preferences: preferences)
             BackupSettingsSection(preferences: preferences, usage: usage)
         }
         .formStyle(.grouped)

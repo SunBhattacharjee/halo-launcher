@@ -19,6 +19,7 @@ final class Preferences: ObservableObject, KeywordSource {
     @Published var weatherLocation: WeatherLocation? { didSet { saveOptional(weatherLocation, .weatherLocation) } }
     @Published var weatherUnit: TemperatureUnit { didSet { save(weatherUnit, .weatherUnit) } }
     @Published var panelAnimationsEnabled: Bool { didSet { save(panelAnimationsEnabled, .panelAnimationsEnabled) } }
+    @Published var baseTimeZoneID: String { didSet { save(baseTimeZoneID, .baseTimeZoneID) } }
     @Published var baseCurrency: String { didSet { save(baseCurrency, .baseCurrency) } }
 
     private enum Key: String {
@@ -37,6 +38,7 @@ final class Preferences: ObservableObject, KeywordSource {
         case weatherLocation
         case weatherUnit
         case panelAnimationsEnabled
+        case baseTimeZoneID
         case baseCurrency
     }
 
@@ -69,7 +71,12 @@ final class Preferences: ObservableObject, KeywordSource {
         weatherLocation = Self.load(.weatherLocation)
         weatherUnit = Self.load(.weatherUnit) ?? .localeDefault
         panelAnimationsEnabled = Self.load(.panelAnimationsEnabled) ?? true
+        baseTimeZoneID = Self.load(.baseTimeZoneID) ?? ""
         baseCurrency = Self.sanitizedCurrency(Self.load(.baseCurrency) ?? "")
+    }
+
+    var baseTimeZone: TimeZone {
+        TimeZone(identifier: baseTimeZoneID) ?? .current
     }
 
     func keywords(for feature: KeywordFeature) -> [String] {
@@ -101,6 +108,7 @@ final class Preferences: ObservableObject, KeywordSource {
             weatherLocation: weatherLocation,
             weatherUnit: weatherUnit,
             panelAnimationsEnabled: panelAnimationsEnabled,
+            baseTimeZoneID: baseTimeZoneID,
             baseCurrency: baseCurrency
         )
     }
@@ -136,6 +144,9 @@ final class Preferences: ObservableObject, KeywordSource {
         }
         if let animations = snapshot.panelAnimationsEnabled {
             panelAnimationsEnabled = animations
+        }
+        if let zone = snapshot.baseTimeZoneID, zone.isEmpty || TimeZone(identifier: zone) != nil {
+            baseTimeZoneID = zone
         }
         if let currency = snapshot.baseCurrency {
             baseCurrency = Self.sanitizedCurrency(currency)

@@ -42,6 +42,7 @@ final class AppEnvironment {
                 SnippetsProvider(store: snippetStore, paster: paster, keywords: preferences, notify: notify),
                 AudioOutputProvider(keywords: preferences, notify: notify),
                 CalculatorProvider(paster: paster, notify: notify),
+                TimeProvider(paster: paster, baseTimeZone: { preferences.baseTimeZone }, notify: notify),
                 CurrencyProvider(service: exchangeRates, baseCurrency: { preferences.baseCurrency }, paster: paster, notify: notify),
                 webSearch
             ],

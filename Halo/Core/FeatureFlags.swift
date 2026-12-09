@@ -10,6 +10,7 @@ enum Feature: String, CaseIterable {
     case contextSearch
     case audioOutput
     case calculator
+    case currency
 }
 
 enum FeatureFlags {
@@ -17,7 +18,7 @@ enum FeatureFlags {
         switch feature {
         case .appLauncher, .webSearch, .systemCommands, .clipboard, .calculator:
             return true
-        case .fileSearch, .audioOutput:
+        case .fileSearch, .audioOutput, .currency:
             return flag(feature, default: true)
         case .snippets, .contextSearch:
             return flag(feature, default: false)

@@ -249,6 +249,9 @@ struct SearchSettingsView: View {
                 }
             }
             .disabled(!preferences.fileSearchEnabled)
+            if FeatureFlags.isEnabled(.currency) {
+                CurrencySettingsSection(preferences: preferences)
+            }
         }
         .formStyle(.grouped)
     }

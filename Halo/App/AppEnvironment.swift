@@ -10,6 +10,7 @@ final class AppEnvironment {
     let paster: ClipboardPaster
     let snippetStore: SnippetStore
     let weatherService: WeatherService
+    let exchangeRates: ExchangeRateService
     let viewModel: SearchViewModel
     let panelController: PanelController
     private let engine: QueryEngine
@@ -29,6 +30,7 @@ final class AppEnvironment {
         let paster = ClipboardPaster(store: clipboardStore, monitor: clipboardMonitor)
         let snippetStore = SnippetStore()
         let weatherService = WeatherService()
+        let exchangeRates = ExchangeRateService()
         let relay = NoticeRelay()
         let notify: (PanelNotice) -> Void = { relay.post($0) }
         let webSearch = WebSearchProvider(preferences: preferences)
@@ -40,6 +42,7 @@ final class AppEnvironment {
                 SnippetsProvider(store: snippetStore, paster: paster, keywords: preferences, notify: notify),
                 AudioOutputProvider(keywords: preferences, notify: notify),
                 CalculatorProvider(paster: paster, notify: notify),
+                CurrencyProvider(service: exchangeRates, baseCurrency: { preferences.baseCurrency }, paster: paster, notify: notify),
                 webSearch
             ],
             asyncProviders: [FileSearchProvider(preferences: preferences, notify: notify)],
@@ -59,8 +62,13 @@ final class AppEnvironment {
         self.paster = paster
         self.snippetStore = snippetStore
         self.weatherService = weatherService
+        self.exchangeRates = exchangeRates
         self.viewModel = viewModel
         self.panelController = PanelController(viewModel: viewModel, preferences: preferences)
+        exchangeRates.onUpdate = { [weak self] in
+            guard let self, self.panelController.isVisible else { return }
+            self.viewModel.refresh()
+        }
     }
 
     func start() {

@@ -10,7 +10,7 @@ Project guide and engineering guardrails for **Halo** — a native macOS launche
 - **Distribution:** Non-sandboxed menu-bar app (`LSUIElement = true`) distributed as `Halo.dmg`. It cannot be sandboxed because Accessibility, Apple Events, and private frameworks (`DisplayServices`, `login.framework`) require unsandboxed execution.
 - **Data locations:**
   - Settings: `UserDefaults` domain `com.sunbhattacharjee.halo`
-  - Persistent data: `~/Library/Application Support/Halo/` (`usage.json`, `clipboard.json`, `snippets.json`, `ClipboardImages/`)
+  - Persistent data: `~/Library/Application Support/Halo/` (`usage.json`, `clipboard.json`, `snippets.json`, `exchange-rates.json`, `ClipboardImages/`)
 
 ## Build, Test, Packaging & CI/CD
 
@@ -66,6 +66,8 @@ Halo/
 │   ├── Audio/      AudioOutputProvider (CoreAudio output switcher, 2s cache, `out ` keyword + entry item)
 │   ├── Clipboard/  ClipboardItem, ClipboardStore (TextIndex + PNG files), ClipboardMonitor (0.5s poll),
 │   │               ClipboardPaster (lazy TIFF promise + CGEvent ⌘V), ClipboardProvider
+│   ├── Currency/   CurrencyCatalog, CurrencyParser, ExchangeRates (model, decoders, format), ExchangeRateService
+│   │               (open.er-api + Frankfurter fallback, 12h cache on disk), CurrencyProvider (`12usd to inr`, bare `12usd` → base)
 │   ├── Context/    SelectedTextReader (AXUIElement selected text, behind `feature.contextSearch`)
 │   ├── Files/      FileSearchProvider (AsyncResultProvider), SpotlightFileSearch (80ms debounce, 2-pass NSMetadataQuery)
 │   ├── Snippets/   Snippet, SnippetStore, SnippetsProvider, TextExpander protocol (behind `feature.snippets`)

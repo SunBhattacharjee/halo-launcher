@@ -7,6 +7,11 @@ Halo's optional living placeholder bundles human-authored entries from permissiv
 - **[Open-Meteo](https://open-meteo.com/)** — Weather forecast and city geocoding data licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - **[OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/)** — Fallback postal-code geocoding, data © OpenStreetMap contributors ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/)).
 
+## Exchange Rates
+
+- **[ExchangeRate-API](https://www.exchangerate-api.com)** — Currency rates from the free open-access endpoint ([Rates By Exchange Rate API](https://www.exchangerate-api.com)).
+- **[Frankfurter](https://frankfurter.dev)** — Fallback rates published by the European Central Bank.
+
 ## Jokes
 
 - **[official_joke_api](https://github.com/15Dkatz/official_joke_api)** by David Katz & contributors — Licensed under the MIT License:

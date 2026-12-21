@@ -95,8 +95,9 @@ final class MenuBarStatusTests: XCTestCase {
         let awake = MenuBarIcon.image(for: MenuBarState(isKeepAwakeActive: true))
         let warning = MenuBarIcon.image(for: MenuBarState(hasHotkeyError: true))
         let awakeWarning = MenuBarIcon.image(for: MenuBarState(isKeepAwakeActive: true, hasHotkeyError: true))
+        let awakePanel = MenuBarIcon.image(for: MenuBarState(isKeepAwakeActive: true, isPanelOpen: true))
 
-        for image in [idle, panelOpen, awake, warning, awakeWarning] {
+        for image in [idle, panelOpen, awake, warning, awakeWarning, awakePanel] {
             XCTAssertTrue(image.isTemplate)
             XCTAssertEqual(image.size, MenuBarIcon.size)
         }
@@ -107,6 +108,7 @@ final class MenuBarStatusTests: XCTestCase {
         let awakeBitmap = try rasterize(awake)
         let warningBitmap = try rasterize(warning)
         let awakeWarningBitmap = try rasterize(awakeWarning)
+        let awakePanelBitmap = try rasterize(awakePanel)
 
         // Idle: hollow center, solid ring, empty badge corner.
         XCTAssertLessThan(alpha(in: idleBitmap, atPoint: CGPoint(x: 9, y: 9)), 0.05)
@@ -132,6 +134,12 @@ final class MenuBarStatusTests: XCTestCase {
         // Combined Keep Awake + Warning: both lit core and warning badge are present.
         XCTAssertGreaterThan(alpha(in: awakeWarningBitmap, atPoint: CGPoint(x: 9, y: 9)), 0.9)
         XCTAssertGreaterThan(alpha(in: awakeWarningBitmap, atPoint: CGPoint(x: 16.0, y: 3.8)), 0.8)
+
+        // Combined Keep Awake + Panel open: core stays separated from the glow by a clear gap.
+        XCTAssertGreaterThan(alpha(in: awakePanelBitmap, atPoint: CGPoint(x: 9, y: 9)), 0.9)
+        XCTAssertLessThan(alpha(in: awakePanelBitmap, atPoint: CGPoint(x: 9, y: 11.6)), 0.05)
+        XCTAssertGreaterThan(alpha(in: awakePanelBitmap, atPoint: CGPoint(x: 9, y: 12.6)), 0.15)
+        XCTAssertGreaterThan(alpha(in: awakePanelBitmap, atPoint: CGPoint(x: 9, y: 14.6)), 0.8)
     }
 
     private func rasterize(_ image: NSImage, scale: CGFloat = 2) throws -> NSBitmapImageRep {

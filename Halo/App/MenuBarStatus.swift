@@ -36,6 +36,8 @@ enum MenuBarIcon {
     private static let activeRingWidth: CGFloat = 2.05
     private static let panelGlowAlpha: CGFloat = 0.24
     private static let keepAwakeCoreRadius: CGFloat = 2.4
+    /// Clear moat around the Keep Awake core so it stays distinct from the panel glow.
+    private static let keepAwakeGapRadius: CGFloat = 3.4
     private static let warningBadgeCenter = CGPoint(x: 14.2, y: 3.8)
     private static let warningCutoutRadius: CGFloat = 4.0
     private static let warningBadgeRadius: CGFloat = 3.1
@@ -68,6 +70,9 @@ enum MenuBarIcon {
         )
 
         if state.isKeepAwakeActive {
+            context.setBlendMode(.clear)
+            fillCircle(center: center, radius: keepAwakeGapRadius, color: ink)
+            context.setBlendMode(.normal)
             fillCircle(center: center, radius: keepAwakeCoreRadius, color: ink)
         }
 
@@ -152,7 +157,8 @@ final class MenuBarStatus: ObservableObject {
     }
 
     private func update(_ mutate: @escaping (inout MenuBarState) -> Void) {
-        let apply = {
+        let apply = { [weak self] in
+            guard let self else { return }
             var next = self.state
             mutate(&next)
             guard next != self.state else { return }

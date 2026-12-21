@@ -5,8 +5,10 @@ struct HaloApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("Halo", systemImage: "sparkle.magnifyingglass") {
+        MenuBarExtra {
             MenuBarContent(environment: appDelegate.environment)
+        } label: {
+            MenuBarLabel(status: appDelegate.environment.menuBarStatus)
         }
         Settings {
             SettingsView(environment: appDelegate.environment)

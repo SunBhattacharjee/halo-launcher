@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Combine
 import IOKit.pwr_mgt
 
 enum Power {
@@ -39,13 +40,24 @@ enum Power {
     }
 }
 
-final class KeepAwake {
+final class KeepAwake: ObservableObject {
     static let shared = KeepAwake()
 
-    private var assertionID: IOPMAssertionID = 0
-    private(set) var isActive = false
+    typealias CreateAssertion = () -> IOPMAssertionID?
+    typealias ReleaseAssertion = (IOPMAssertionID) -> Void
 
-    private init() {}
+    private var assertionID: IOPMAssertionID = 0
+    private let createAssertion: CreateAssertion
+    private let releaseAssertion: ReleaseAssertion
+    @Published private(set) var isActive = false
+
+    init(
+        createAssertion: @escaping CreateAssertion = KeepAwake.createSystemAssertion,
+        releaseAssertion: @escaping ReleaseAssertion = KeepAwake.releaseSystemAssertion
+    ) {
+        self.createAssertion = createAssertion
+        self.releaseAssertion = releaseAssertion
+    }
 
     func toggle() {
         isActive ? stop() : start()
@@ -53,22 +65,34 @@ final class KeepAwake {
 
     func start() {
         guard !isActive else { return }
-        let result = IOPMAssertionCreateWithName(
-            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-            IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "Halo Keep Awake" as CFString,
-            &assertionID
-        )
-        isActive = result == kIOReturnSuccess
+        guard let id = createAssertion() else { return }
+        assertionID = id
+        isActive = true
     }
 
     func stop() {
         guard isActive else { return }
-        IOPMAssertionRelease(assertionID)
+        releaseAssertion(assertionID)
+        assertionID = 0
         isActive = false
     }
 
     func statusText() -> String {
         isActive ? "On — your Mac won't sleep" : "Off"
+    }
+
+    private static func createSystemAssertion() -> IOPMAssertionID? {
+        var id: IOPMAssertionID = 0
+        let result = IOPMAssertionCreateWithName(
+            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "Halo Keep Awake" as CFString,
+            &id
+        )
+        return result == kIOReturnSuccess ? id : nil
+    }
+
+    private static func releaseSystemAssertion(_ id: IOPMAssertionID) {
+        IOPMAssertionRelease(id)
     }
 }

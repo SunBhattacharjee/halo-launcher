@@ -33,7 +33,8 @@ final class CalculatorProvider: ResultProvider {
             score: 10_000,
             primary: copyAction(answer.result),
             alternate: pasteAction(answer.result),
-            learnsFromUsage: false
+            learnsFromUsage: false,
+            copyText: answer.result
         )]
     }
 

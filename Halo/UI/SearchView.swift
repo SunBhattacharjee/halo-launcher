@@ -138,7 +138,8 @@ struct ResultsList: View {
                             item: item,
                             index: index,
                             isSelected: index == viewModel.selectedIndex,
-                            isConfirming: viewModel.confirmingID == item.id
+                            isConfirming: viewModel.confirmingID == item.id,
+                            isCommandHeld: viewModel.isCommandHeld
                         )
                         .id(item.id)
                         .contentShape(Rectangle())

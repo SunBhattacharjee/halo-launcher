@@ -36,3 +36,29 @@ final class FileSearchTests: XCTestCase {
         XCTAssertFalse(ranked.contains("unrelated.png"))
     }
 }
+
+final class SpotlightPassPlanTests: XCTestCase {
+    func testNonEmptyFirstPassIsShownImmediatelyAndRefinedWhenShort() {
+        let plan = SpotlightFileSearch.firstPassPlan(count: 3, enough: 30)
+        XCTAssertTrue(plan.emitsNow)
+        XCTAssertTrue(plan.runsSecondPass)
+    }
+
+    func testFullFirstPassSkipsSecondPass() {
+        let plan = SpotlightFileSearch.firstPassPlan(count: 30, enough: 30)
+        XCTAssertTrue(plan.emitsNow)
+        XCTAssertFalse(plan.runsSecondPass)
+    }
+
+    func testEmptyFirstPassWaitsForSecondPass() {
+        let plan = SpotlightFileSearch.firstPassPlan(count: 0, enough: 30)
+        XCTAssertFalse(plan.emitsNow)
+        XCTAssertTrue(plan.runsSecondPass)
+    }
+
+    func testFileItemsCopyTheirPath() {
+        let urls = [URL(fileURLWithPath: "/x/report.txt")]
+        let items = FileSearchProvider.items(for: urls, term: SearchKey.fold("report"), limit: 30)
+        XCTAssertEqual(items.first?.copyText, "/x/report.txt")
+    }
+}

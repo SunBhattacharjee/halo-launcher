@@ -21,6 +21,9 @@ protocol ResultProvider: AnyObject, KeywordRouting {
 protocol AsyncResultProvider: AnyObject, KeywordRouting {
     var id: String { get }
     var isEnabled: Bool { get }
+    /// Calls `completion` on the main thread one or more times; each call replaces the
+    /// provider's previous results for this query. Call it with `[]` when there is nothing
+    /// to search so a panel waiting on this provider can settle.
     func search(_ query: Query, cancellation: CancellationFlag, completion: @escaping ([ResultItem]) -> Void)
 }
 

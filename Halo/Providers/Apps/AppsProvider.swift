@@ -34,7 +34,8 @@ final class AppsProvider: ResultProvider {
             score: score + 20,
             primary: ResultAction(title: "Open") { AppLauncher.open(url) },
             alternate: ResultAction(title: "Reveal in Finder") { AppLauncher.reveal(url) },
-            autocompletion: entry.name
+            autocompletion: entry.name,
+            copyText: entry.path
         )
     }
 }

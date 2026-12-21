@@ -67,7 +67,8 @@ final class SnippetsProvider: ResultProvider {
             category: .snippet,
             score: score + 1000,
             primary: pasteAction(snippet.content),
-            alternate: ResultAction(title: "Copy") { paster.copy(text: snippet.content) }
+            alternate: ResultAction(title: "Copy") { paster.copy(text: snippet.content) },
+            copyText: snippet.content
         )
     }
 }

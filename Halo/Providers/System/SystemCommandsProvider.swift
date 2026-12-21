@@ -4,10 +4,13 @@ final class SystemCommandsProvider: ResultProvider {
     let id = "system"
     var isEnabled: Bool { FeatureFlags.isEnabled(.systemCommands) }
     private let commands: [SystemCommand]
-    private let browsers = BrowserCatalog()
+    private let status: SystemStatusCache
+    private let browsers: BrowserCatalog
 
-    init(commands: [SystemCommand]) {
+    init(commands: [SystemCommand], status: SystemStatusCache, browsers: BrowserCatalog = BrowserCatalog()) {
         self.commands = commands
+        self.status = status
+        self.browsers = browsers
     }
 
     func results(for query: Query) -> [ResultItem] {
@@ -26,9 +29,18 @@ final class SystemCommandsProvider: ResultProvider {
             icon: .symbol(command.symbol),
             category: .system,
             score: score,
-            primary: ResultAction(title: "Run", dismissesPanel: !command.keepsPanelOpen, perform: command.perform),
+            primary: ResultAction(title: "Run", dismissesPanel: !command.keepsPanelOpen, perform: runAndRefresh(command.perform)),
             requiresConfirmation: command.requiresConfirmation
         )
+    }
+
+    /// Subtitles read the cached status; re-read it after the command changes the system.
+    private func runAndRefresh(_ perform: @escaping () -> Void) -> () -> Void {
+        let status = self.status
+        return {
+            perform()
+            status.refreshAfterCommand()
+        }
     }
 
     private func levelItems(for query: Query) -> [ResultItem] {
@@ -51,7 +63,7 @@ final class SystemCommandsProvider: ResultProvider {
             icon: .symbol(symbol),
             category: .system,
             score: 2000,
-            primary: ResultAction(title: "Set", perform: perform),
+            primary: ResultAction(title: "Set", perform: runAndRefresh(perform)),
             learnsFromUsage: false
         )
     }
@@ -59,7 +71,7 @@ final class SystemCommandsProvider: ResultProvider {
     private func browserItems(for query: Query) -> [ResultItem] {
         guard query.keyword.count >= 3, ["default", "browser"].contains(where: { $0.hasPrefix(query.keyword) }) else { return [] }
         let filter = SearchKey.fold(query.remainder)
-        let current = DefaultBrowser.current()
+        let current = status.snapshot.defaultBrowser
         return browsers.all().compactMap { browser in
             let match = filter.isEmpty ? 0 : FuzzyMatcher.score(filter, browser.key)
             guard let match else { return nil }
@@ -71,7 +83,7 @@ final class SystemCommandsProvider: ResultProvider {
                 icon: .file(browser.url.path),
                 category: .system,
                 score: 800 + match * 0.1,
-                primary: ResultAction(title: "Set Default") { DefaultBrowser.set(browser.url) }
+                primary: ResultAction(title: "Set Default", perform: runAndRefresh { DefaultBrowser.set(browser.url) })
             )
         }
     }
@@ -80,10 +92,15 @@ final class SystemCommandsProvider: ResultProvider {
 final class BrowserCatalog {
     private var cache: [Browser] = []
     private var loadedAt = Date.distantPast
+    private let load: () -> [Browser]
+
+    init(load: @escaping () -> [Browser] = DefaultBrowser.installed) {
+        self.load = load
+    }
 
     func all() -> [Browser] {
         if Date().timeIntervalSince(loadedAt) > 60 {
-            cache = DefaultBrowser.installed()
+            cache = load()
             loadedAt = Date()
         }
         return cache

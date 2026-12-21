@@ -59,7 +59,7 @@ Halo/
 │                   ResultProvider / AsyncResultProvider, KeywordRouter / KeywordFeature / KeywordSettings,
 │                   QueryEngine, UsageStore, Storage (AppPaths, JSONFile, Debouncer), FeatureFlags
 ├── UI/             SearchPanel (non-activating NSPanel), PanelChrome, Layout, PanelController,
-│                   SearchView, SearchViewModel, SearchField, ResultRow, PanelNotice / NoticeRelay, IconCache
+│                   SearchView, SearchViewModel, SearchField, ResultRow, PanelShortcut (⌘ key map), PanelNotice / NoticeRelay, IconCache
 │   └── Theme/      PanelTheme (Spotlight / Mono), ThemeStyle (per-theme tokens via \.themeStyle), BundledFonts / MonoFont
 ├── Hotkeys/        Hotkey, HotkeyManager (Carbon RegisterEventHotKey), HotkeyStatus
 ├── Providers/
@@ -75,7 +75,8 @@ Halo/
 │   ├── System/     SystemCommand, SystemCommandCatalog, SystemCommandsProvider (`bright`/`vol`, `default browser`)
 │   └── Web/        WebSearchEngine, URLDetector, WebSearchProvider (keywords, URLs, fallbacks)
 ├── SystemControl/  AudioDevices, Volume, Brightness, Power & KeepAwake, DesktopControls (Appearance, WiFi,
-│                   FinderControl, RunningApps, DefaultBrowser, SettingsPane), InputEvents, Scripting
+│                   FinderControl, RunningApps, DefaultBrowser, SettingsPane), InputEvents, Scripting,
+│                   SystemStatus (command subtitles cached off-main on panel show / after a command)
 ├── Settings/       Preferences, SettingsBackup / SettingsBackupService, LegacyDefaultsMigration,
 │                   LaunchAtLogin (SMAppService), SettingsWindowPresenter, SettingsView
 └── Permissions/    Permissions (Accessibility checks/prompts, System Settings deep links)
@@ -122,7 +123,8 @@ Keep new providers consistent with the existing score ranges so results rank pre
 ## Engineering Guardrails (Do Not Break These)
 
 ### 1. Keep Keystrokes Instant
-- Never perform disk I/O, `Process` execution, AppleScript, or synchronous Spotlight/network calls inside `ResultProvider.results(for:)`.
+- Never perform disk I/O, `Process` execution, AppleScript, or synchronous Spotlight/network calls inside `ResultProvider.results(for:)`. System state shown in results (Wi-Fi, brightness, volume, default browser…) is read from `SystemStatusCache`, never live.
+- `AsyncResultProvider.search` must always call `completion` (with `[]` when there's nothing to do); each call replaces that provider's previous results. When only async providers are active, `QueryEngine` holds the current rows until the first delivery.
 - Pre-compute `SearchKey`s for indexed items and use `TextIndex` (prepared on a background queue) for large text bodies.
 - Async providers must honor `CancellationFlag` and debounce appropriately.
 

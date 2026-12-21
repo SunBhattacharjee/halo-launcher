@@ -13,25 +13,33 @@ final class SpotlightFileSearch {
         self.debounce = debounce
     }
 
-    func search(term: String, scopes: [URL], enough: Int, completion: @escaping ([URL]) -> Void) {
+    /// Delivers pass 1 (`*term*`) as soon as Spotlight gathers it, then, when pass 1 alone
+    /// isn't enough, pass 1 merged with pass 2 (`*t*e*r*m*`). `update` runs once or twice.
+    func search(term: String, scopes: [URL], enough: Int, update: @escaping ([URL]) -> Void) {
         cancel()
         guard !scopes.isEmpty else {
-            completion([])
+            update([])
             return
         }
         let work = DispatchWorkItem { [weak self] in
             self?.run(pattern: Self.substringPattern(for: term), scopes: scopes) { substring in
-                guard substring.count < enough else {
-                    completion(substring)
-                    return
+                let plan = Self.firstPassPlan(count: substring.count, enough: enough)
+                if plan.emitsNow {
+                    update(substring)
                 }
+                guard plan.runsSecondPass else { return }
                 self?.run(pattern: Self.pattern(for: term), scopes: scopes) { scattered in
-                    completion(Self.merge(substring, scattered))
+                    update(Self.merge(substring, scattered))
                 }
             }
         }
         pending = work
         DispatchQueue.main.asyncAfter(deadline: .now() + debounce, execute: work)
+    }
+
+    /// An empty pass 1 is held back so the panel doesn't collapse before pass 2 lands.
+    static func firstPassPlan(count: Int, enough: Int) -> (emitsNow: Bool, runsSecondPass: Bool) {
+        (emitsNow: count > 0, runsSecondPass: count < enough)
     }
 
     func cancel() {

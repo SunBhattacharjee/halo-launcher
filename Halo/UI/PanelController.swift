@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 import Combine
-import Carbon.HIToolbox
 
 final class PanelController {
     var onShow: (() -> Void)?
@@ -54,7 +53,7 @@ final class PanelController {
         let animate = preferences.panelAnimationsEnabled
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         isShowing = true
-        viewModel.reset(mode: mode, query: query)
+        viewModel.reset(mode: mode, query: query, commandHeld: PanelShortcut.isPlainCommand(NSEvent.modifierFlags))
         let targetFrame = position(offsetY: (animate && !reduceMotion) ? 8 : 0)
         panel.contentView?.layoutSubtreeIfNeeded()
         animator.prepareForOpen(panel, layer: animationView.layer, enabled: animate, reduceMotion: reduceMotion)
@@ -141,9 +140,13 @@ final class PanelController {
 
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.window === self.panel, self.handleShortcut(event) else { return event }
-            return nil
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+            guard let self, event.window === self.panel else { return event }
+            if event.type == .flagsChanged {
+                self.viewModel.setCommandHeld(PanelShortcut.isPlainCommand(event.modifierFlags))
+                return event
+            }
+            return self.handleShortcut(event) ? nil : event
         }
     }
 
@@ -155,19 +158,30 @@ final class PanelController {
     }
 
     private func handleShortcut(_ event: NSEvent) -> Bool {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        guard flags.contains(.command) else { return false }
-        if let characters = event.charactersIgnoringModifiers, let digit = Int(characters), (1...9).contains(digit) {
-            viewModel.activate(at: digit - 1)
+        let shortcut = PanelShortcut.resolve(
+            keyCode: Int(event.keyCode),
+            characters: event.charactersIgnoringModifiers,
+            flags: event.modifierFlags,
+            fieldHasSelection: fieldBridge.hasTextSelection
+        )
+        switch shortcut {
+        case .activate(let index):
+            viewModel.activate(at: index)
             return true
-        }
-        switch Int(event.keyCode) {
-        case kVK_Return, kVK_ANSI_KeypadEnter:
+        case .activateAlternate:
             viewModel.activate(alternate: true)
             return true
-        case kVK_Delete:
+        case .delete:
             return viewModel.deleteSelected()
-        default:
+        case .togglePin:
+            return viewModel.togglePinSelected()
+        case .copy:
+            return viewModel.copySelected()
+        case .openSettings:
+            hide(animated: false)
+            SettingsWindowPresenter.shared.open()
+            return true
+        case nil:
             return false
         }
     }

@@ -71,7 +71,8 @@ final class CurrencyProvider: ResultProvider {
             score: 10_000,
             primary: copyAction(answer.copyText),
             alternate: pasteAction(answer.copyText),
-            learnsFromUsage: false
+            learnsFromUsage: false,
+            copyText: answer.copyText
         )]
     }
 

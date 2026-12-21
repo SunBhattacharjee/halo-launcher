@@ -6,7 +6,31 @@ final class SettingsWindowPresenter {
     private static let identifier = "com_apple_SwiftUI_Settings_window"
     private var closeObserver: NSObjectProtocol?
 
+    /// SwiftUI's `openSettings`, captured from the menu bar scene where it is live.
+    private var openAction: (() -> Void)?
+
     private init() {}
+
+    func register(_ action: @escaping () -> Void) {
+        openAction = action
+    }
+
+    /// Opens the Settings scene from AppKit code (the panel's ⌘,).
+    func open() {
+        prepareToShow()
+        if let openAction {
+            openAction()
+        } else if !performAppMenuSettingsItem() {
+            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        }
+    }
+
+    private func performAppMenuSettingsItem() -> Bool {
+        guard let menu = NSApp.mainMenu?.items.first?.submenu,
+              let index = menu.items.firstIndex(where: { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command }) else { return false }
+        menu.performActionForItem(at: index)
+        return true
+    }
 
     func prepareToShow() {
         NSApp.setActivationPolicy(.regular)

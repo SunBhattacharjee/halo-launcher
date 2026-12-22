@@ -4,6 +4,7 @@ import Combine
 
 final class PanelController {
     var onShow: (() -> Void)?
+    var onVisibilityChange: ((Bool, SearchMode) -> Void)?
     private let viewModel: SearchViewModel
     private let preferences: Preferences
     private let panel: SearchPanel
@@ -60,6 +61,7 @@ final class PanelController {
         panel.makeKeyAndOrderFront(nil)
         fieldBridge.focus()
         installKeyMonitor()
+        onVisibilityChange?(true, mode)
         if let targetFrame {
             animator.animateIn(
                 panel,
@@ -75,6 +77,7 @@ final class PanelController {
         removeKeyMonitor()
         guard isShowing || panel.isVisible else { return }
         isShowing = false
+        onVisibilityChange?(false, viewModel.mode)
         animator.animateOut(
             panel,
             layer: animationView.layer,

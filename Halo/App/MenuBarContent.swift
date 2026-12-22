@@ -4,11 +4,13 @@ struct MenuBarContent: View {
     let environment: AppEnvironment
     @ObservedObject private var preferences = Preferences.shared
     @ObservedObject private var hotkeyStatus: HotkeyStatus
+    @ObservedObject private var keepAwake: KeepAwake
     @Environment(\.openSettings) private var openSettings
 
     init(environment: AppEnvironment) {
         self.environment = environment
         _hotkeyStatus = ObservedObject(wrappedValue: environment.hotkeyStatus)
+        _keepAwake = ObservedObject(wrappedValue: environment.keepAwake)
     }
 
     var body: some View {
@@ -17,9 +19,11 @@ struct MenuBarContent: View {
         if FeatureFlags.isEnabled(.clipboard) {
             Button("Clipboard History   \(preferences.clipboardHotkey.displayString)") { show(.clipboard) }
         }
+        Divider()
+        Toggle("Keep Awake", isOn: keepAwakeBinding)
         if hotkeyStatus.hasErrors {
-            Button("⚠︎ Hotkey unavailable — change it in Settings") {}
-                .disabled(true)
+            Divider()
+            Button("⚠︎ Hotkey unavailable — Open Settings") { showSettings() }
         }
         Divider()
         Button("Settings…") { showSettings() }
@@ -27,6 +31,13 @@ struct MenuBarContent: View {
         Divider()
         Button("Quit Halo") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private var keepAwakeBinding: Binding<Bool> {
+        Binding(
+            get: { keepAwake.isActive },
+            set: { active in active ? keepAwake.start() : keepAwake.stop() }
+        )
     }
 
     private func show(_ mode: SearchMode) {

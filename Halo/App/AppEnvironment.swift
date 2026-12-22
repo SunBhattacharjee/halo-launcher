@@ -13,6 +13,8 @@ final class AppEnvironment {
     let exchangeRates: ExchangeRateService
     let viewModel: SearchViewModel
     let panelController: PanelController
+    let keepAwake: KeepAwake
+    let menuBarStatus: MenuBarStatus
     private let engine: QueryEngine
     let hotkeyStatus = HotkeyStatus()
     private let noticeRelay: NoticeRelay
@@ -65,7 +67,15 @@ final class AppEnvironment {
         self.weatherService = weatherService
         self.exchangeRates = exchangeRates
         self.viewModel = viewModel
-        self.panelController = PanelController(viewModel: viewModel, preferences: preferences)
+        let panelController = PanelController(viewModel: viewModel, preferences: preferences)
+        let keepAwake = KeepAwake.shared
+        let menuBarStatus = MenuBarStatus(keepAwake: keepAwake, hotkeyStatus: hotkeyStatus)
+        panelController.onVisibilityChange = { [weak menuBarStatus] visible, mode in
+            menuBarStatus?.setPanelVisible(visible, mode: mode)
+        }
+        self.panelController = panelController
+        self.keepAwake = keepAwake
+        self.menuBarStatus = menuBarStatus
         exchangeRates.onUpdate = { [weak self] in
             guard let self, self.panelController.isVisible else { return }
             self.viewModel.refresh()
@@ -90,6 +100,7 @@ final class AppEnvironment {
     }
 
     func stop() {
+        keepAwake.stop()
         paster.resolvePromisedData()
         clipboardMonitor.stop()
         usage.flush()

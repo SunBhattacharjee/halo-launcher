@@ -10,9 +10,20 @@ final class TextIndex<ID: Hashable> {
         Data(SearchKey.fold(text))
     }
 
+    /// Splits a query on whitespace into folded terms, so `git main` must match both words.
+    static func terms(_ text: String) -> [Data] {
+        text.split(whereSeparator: \.isWhitespace).map { term(String($0)) }.filter { !$0.isEmpty }
+    }
+
     func contains(_ term: Data, id: ID, text: () -> String) -> Bool {
         guard !term.isEmpty else { return true }
         return foldedText(id: id, text: text).range(of: term) != nil
+    }
+
+    func containsAll(_ terms: [Data], id: ID, text: () -> String) -> Bool {
+        guard !terms.isEmpty else { return true }
+        let folded = foldedText(id: id, text: text)
+        return terms.allSatisfy { $0.isEmpty || folded.range(of: $0) != nil }
     }
 
     func prepare(id: ID, text: String) {
@@ -33,12 +44,25 @@ final class TextIndex<ID: Hashable> {
     }
 
     static func firstMatchingLine(in text: String, term: Data, maxLength: Int = 140) -> String? {
-        guard !term.isEmpty else { return nil }
-        for line in text.split(whereSeparator: \.isNewline) {
-            guard Data(SearchKey.fold(String(line))).range(of: term) != nil else { continue }
-            return String(line.trimmingCharacters(in: .whitespaces).prefix(maxLength))
+        firstMatchingLine(in: text, terms: [term], maxLength: maxLength)
+    }
+
+    /// The first line containing every term, else the first line containing any of them.
+    static func firstMatchingLine(in text: String, terms: [Data], maxLength: Int = 140) -> String? {
+        let terms = terms.filter { !$0.isEmpty }
+        guard !terms.isEmpty else { return nil }
+        var partial: Substring?
+        for line in text.prefix(Self.maxLength).split(whereSeparator: \.isNewline) {
+            let folded = Data(SearchKey.fold(String(line)))
+            let hits = terms.filter { folded.range(of: $0) != nil }.count
+            if hits == terms.count { return trimmed(line, maxLength) }
+            if hits > 0, partial == nil { partial = line }
         }
-        return nil
+        return partial.map { trimmed($0, maxLength) }
+    }
+
+    private static func trimmed(_ line: Substring, _ maxLength: Int) -> String {
+        String(line.trimmingCharacters(in: .whitespaces).prefix(maxLength))
     }
 
     private static func fold(_ text: String) -> Data {

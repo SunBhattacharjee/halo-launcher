@@ -20,12 +20,14 @@ final class FileSearchProvider: AsyncResultProvider {
         guard KeywordRouter.routes(query, to: self),
               query.remainder.count >= SpotlightFileSearch.minimumTermLength else {
             spotlight.cancel()
+            completion([])
             return
         }
         let folders = self.folders
         guard !folders.isEmpty else {
             spotlight.cancel()
             notify(.noFileSearchFolders)
+            completion([])
             return
         }
         checkFolderAccess(folders)
@@ -33,7 +35,7 @@ final class FileSearchProvider: AsyncResultProvider {
         let limit = resultLimit
         spotlight.search(term: query.remainder, scopes: folders, enough: limit) { urls in
             guard !cancellation.isCancelled else { return }
-            completion(Self.rank(urls, term: term).prefix(limit).map(Self.makeItem))
+            completion(Self.items(for: urls, term: term, limit: limit))
         }
     }
 
@@ -64,6 +66,10 @@ final class FileSearchProvider: AsyncResultProvider {
         }
     }
 
+    static func items(for urls: [URL], term: [UInt8], limit: Int) -> [ResultItem] {
+        rank(urls, term: term).prefix(limit).map(makeItem)
+    }
+
     private static func makeItem(_ match: FileMatch) -> ResultItem {
         let url = match.url
         return ResultItem(
@@ -74,7 +80,8 @@ final class FileSearchProvider: AsyncResultProvider {
             category: .file,
             score: match.score + 1000,
             primary: ResultAction(title: "Open") { AppLauncher.openFile(url) },
-            alternate: ResultAction(title: "Reveal in Finder") { AppLauncher.reveal(url) }
+            alternate: ResultAction(title: "Reveal in Finder") { AppLauncher.reveal(url) },
+            copyText: url.path
         )
     }
 }

@@ -14,6 +14,7 @@ struct MenuBarContent: View {
     }
 
     var body: some View {
+        let _ = SettingsWindowPresenter.shared.register { [openSettings] in openSettings() }
         Button("Open Halo   \(preferences.launcherHotkey.displayString)") { show(.all) }
         if FeatureFlags.isEnabled(.clipboard) {
             Button("Clipboard History   \(preferences.clipboardHotkey.displayString)") { show(.clipboard) }

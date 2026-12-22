@@ -19,16 +19,31 @@ final class QueryEngine {
         currentCancellation = cancellation
 
         let active = activeProviders(for: query)
-        var collected = active.sync.flatMap { $0.results(for: query) }
-        update(rank(collected, query: query))
+        let syncItems = active.sync.flatMap { $0.results(for: query) }
+        var asyncItems = [[ResultItem]](repeating: [], count: active.async.count)
+        // With only async providers active (e.g. `f report`), an immediate update would be
+        // empty and collapse the panel on every keystroke; keep the current rows until the
+        // first async delivery instead.
+        var hasEmitted = !Self.defersInitialUpdate(syncCount: active.sync.count, asyncCount: active.async.count)
+        if hasEmitted {
+            update(rank(syncItems, query: query))
+        }
 
-        for provider in active.async {
+        for (index, provider) in active.async.enumerated() {
             provider.search(query, cancellation: cancellation) { [weak self] items in
-                guard let self, !cancellation.isCancelled, !items.isEmpty else { return }
-                collected += items
-                update(self.rank(collected, query: query))
+                guard let self, !cancellation.isCancelled else { return }
+                // Each delivery replaces the provider's previous one (e.g. Spotlight pass 1, then pass 1 + 2).
+                let changed = !items.isEmpty || !asyncItems[index].isEmpty
+                asyncItems[index] = items
+                guard changed || !hasEmitted else { return }
+                hasEmitted = true
+                update(self.rank(syncItems + asyncItems.flatMap { $0 }, query: query))
             }
         }
+    }
+
+    static func defersInitialUpdate(syncCount: Int, asyncCount: Int) -> Bool {
+        syncCount == 0 && asyncCount > 0
     }
 
     func builtInKeywords() -> Set<String> {

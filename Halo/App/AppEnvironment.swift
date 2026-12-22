@@ -11,6 +11,7 @@ final class AppEnvironment {
     let snippetStore: SnippetStore
     let weatherService: WeatherService
     let exchangeRates: ExchangeRateService
+    let systemStatus: SystemStatusCache
     let viewModel: SearchViewModel
     let panelController: PanelController
     let keepAwake: KeepAwake
@@ -33,13 +34,17 @@ final class AppEnvironment {
         let snippetStore = SnippetStore()
         let weatherService = WeatherService()
         let exchangeRates = ExchangeRateService()
+        let systemStatus = SystemStatusCache()
         let relay = NoticeRelay()
         let notify: (PanelNotice) -> Void = { relay.post($0) }
         let webSearch = WebSearchProvider(preferences: preferences)
         let engine = QueryEngine(
             providers: [
                 AppsProvider(index: appIndex),
-                SystemCommandsProvider(commands: SystemCommandCatalog.make(clipboardStore: clipboardStore)),
+                SystemCommandsProvider(
+                    commands: SystemCommandCatalog.make(clipboardStore: clipboardStore, status: systemStatus),
+                    status: systemStatus
+                ),
                 ClipboardProvider(store: clipboardStore, paster: paster, keywords: preferences, notify: notify),
                 SnippetsProvider(store: snippetStore, paster: paster, keywords: preferences, notify: notify),
                 AudioOutputProvider(keywords: preferences, notify: notify),
@@ -54,6 +59,7 @@ final class AppEnvironment {
         webSearch.builtInKeywords = { [weak engine] in engine?.builtInKeywords() ?? [] }
         let viewModel = SearchViewModel(engine: engine, usage: usage, preferences: preferences, weatherService: weatherService)
         relay.deliver = { [weak viewModel] notice in viewModel?.post(notice) }
+        viewModel.onCopyText = { [paster] text in paster.copy(text: text) }
 
         self.noticeRelay = relay
         self.engine = engine
@@ -66,6 +72,7 @@ final class AppEnvironment {
         self.snippetStore = snippetStore
         self.weatherService = weatherService
         self.exchangeRates = exchangeRates
+        self.systemStatus = systemStatus
         self.viewModel = viewModel
         let panelController = PanelController(viewModel: viewModel, preferences: preferences)
         let keepAwake = KeepAwake.shared
@@ -80,12 +87,21 @@ final class AppEnvironment {
             guard let self, self.panelController.isVisible else { return }
             self.viewModel.refresh()
         }
+        systemStatus.onChange = { [weak self] in
+            guard let self, self.panelController.isVisible,
+                  self.viewModel.results.contains(where: { $0.category == .system }) else { return }
+            self.viewModel.refresh()
+        }
     }
 
     func start() {
         appIndex.reload()
         appIndex.startLiveUpdates()
-        panelController.onShow = { [weak self] in self?.appIndex.reloadIfStale() }
+        systemStatus.refresh()
+        panelController.onShow = { [weak self] in
+            self?.appIndex.reloadIfStale()
+            self?.systemStatus.refresh()
+        }
         panelController.prewarm()
         if FeatureFlags.isEnabled(.clipboard) {
             clipboardMonitor.start()

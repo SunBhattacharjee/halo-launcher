@@ -40,6 +40,7 @@ final class WebSearchProvider: ResultProvider {
 
     private func keywordItem(_ engine: WebSearchEngine, term: String) -> ResultItem {
         let hasTerm = !term.isEmpty
+        let url = hasTerm ? engine.url(for: term) : engine.homeURL
         return ResultItem(
             id: "web:\(engine.id)",
             title: hasTerm ? "Search \(engine.name) for “\(term)”" : "Search \(engine.name)",
@@ -47,23 +48,24 @@ final class WebSearchProvider: ResultProvider {
             icon: .symbol("globe"),
             category: .web,
             score: hasTerm ? 2000 : 1500,
-            primary: ResultAction(title: "Search") {
-                Self.open(hasTerm ? engine.url(for: term) : engine.homeURL)
-            },
-            learnsFromUsage: false
+            primary: ResultAction(title: "Search") { Self.open(url) },
+            learnsFromUsage: false,
+            copyText: url?.absoluteString
         )
     }
 
     private func fallbackItem(_ engine: WebSearchEngine, term: String, order: Int) -> ResultItem {
-        ResultItem(
+        let url = engine.url(for: term)
+        return ResultItem(
             id: "web:fallback:\(engine.id)",
             title: "Search \(engine.name) for “\(term)”",
             subtitle: "Web search",
             icon: .symbol("magnifyingglass"),
             category: .fallback,
             score: 1 - Double(order) * 0.01,
-            primary: ResultAction(title: "Search") { Self.open(engine.url(for: term)) },
-            learnsFromUsage: false
+            primary: ResultAction(title: "Search") { Self.open(url) },
+            learnsFromUsage: false,
+            copyText: url?.absoluteString
         )
     }
 
@@ -76,7 +78,8 @@ final class WebSearchProvider: ResultProvider {
             category: .web,
             score: score,
             primary: ResultAction(title: "Open") { Self.open(url) },
-            learnsFromUsage: false
+            learnsFromUsage: false,
+            copyText: url.absoluteString
         )
     }
 

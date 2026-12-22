@@ -38,7 +38,8 @@ final class TimeProvider: ResultProvider {
             score: 10_000,
             primary: copyAction(answer.title),
             alternate: pasteAction(answer.title),
-            learnsFromUsage: false
+            learnsFromUsage: false,
+            copyText: answer.title
         )]
     }
 

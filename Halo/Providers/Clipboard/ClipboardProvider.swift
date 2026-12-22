@@ -24,41 +24,54 @@ final class ClipboardProvider: ResultProvider {
     }
 
     func results(for query: Query) -> [ResultItem] {
-        guard let term = searchTerm(for: query) else { return [] }
+        guard let terms = searchTerms(for: query) else { return [] }
         var items: [ResultItem] = []
         for (index, clip) in store.items.enumerated() {
-            guard let score = score(clip, term: term, index: index) else { continue }
-            items.append(makeItem(clip, score: score))
+            guard let score = score(clip, terms: terms, index: index) else { continue }
+            items.append(makeItem(clip, score: score, terms: terms))
             if items.count >= limit { break }
         }
         return items
     }
 
-    private func searchTerm(for query: Query) -> Data? {
+    /// Whitespace-separated words; every word must appear in the entry (`clip git main`).
+    static func searchTerms(for query: Query, routedKeywords: Set<String>) -> [Data]? {
         switch query.mode {
         case .clipboard:
-            return Data(query.folded)
+            return TextIndex<UUID>.terms(query.text)
         case .all where routedKeywords.contains(query.keyword):
-            return TextIndex<UUID>.term(query.remainder)
+            return TextIndex<UUID>.terms(query.remainder)
         default:
             return nil
         }
     }
 
-    private func score(_ clip: ClipboardItem, term: Data, index: Int) -> Double? {
+    /// For multi-line text, the title is the line that matched rather than the first line.
+    static func title(for clip: ClipboardItem, terms: [Data]) -> String {
+        guard clip.kind == .text, !terms.isEmpty, let text = clip.text,
+              text.contains(where: \.isNewline),
+              let line = TextIndex<UUID>.firstMatchingLine(in: text, terms: terms) else { return clip.title }
+        return line
+    }
+
+    private func searchTerms(for query: Query) -> [Data]? {
+        Self.searchTerms(for: query, routedKeywords: routedKeywords)
+    }
+
+    private func score(_ clip: ClipboardItem, terms: [Data], index: Int) -> Double? {
         let recency = 3000 - Double(index)
         let pinBonus = clip.isPinned ? 1000.0 : 0
-        guard term.isEmpty || store.matches(clip, term: term) else { return nil }
+        guard terms.isEmpty || store.matches(clip, terms: terms) else { return nil }
         return recency + pinBonus
     }
 
-    private func makeItem(_ clip: ClipboardItem, score: Double) -> ResultItem {
+    private func makeItem(_ clip: ClipboardItem, score: Double, terms: [Data]) -> ResultItem {
         let paster = self.paster
         let store = self.store
         let isText = clip.kind == .text
         return ResultItem(
             id: "clip:\(clip.id.uuidString)",
-            title: clip.title,
+            title: Self.title(for: clip, terms: terms),
             subtitle: subtitle(for: clip),
             icon: icon(for: clip),
             category: .clipboard,
@@ -68,7 +81,9 @@ final class ClipboardProvider: ResultProvider {
                 ? pasteAction("Paste as Plain Text", paste: { paster.paste(clip, plainText: true) }, copy: { paster.copy(clip, plainText: true) })
                 : ResultAction(title: "Copy") { paster.copy(clip) },
             learnsFromUsage: false,
-            deleteAction: { store.remove(id: clip.id) }
+            deleteAction: { store.remove(id: clip.id) },
+            copyAction: { paster.copy(clip) },
+            pinAction: { store.togglePin(id: clip.id) }
         )
     }
 

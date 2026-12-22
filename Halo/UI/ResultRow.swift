@@ -5,6 +5,7 @@ struct ResultRow: View {
     let index: Int
     let isSelected: Bool
     let isConfirming: Bool
+    var isCommandHeld = false
     @Environment(\.themeStyle) private var style
 
     var body: some View {
@@ -25,7 +26,10 @@ struct ResultRow: View {
             }
             Spacer(minLength: 8)
             if let hint = hintText {
-                hint.foregroundStyle(isSelected ? style.selectedHint : style.hint)
+                hint
+                    .foregroundStyle(isSelected ? style.selectedHint : style.hint)
+                    .lineLimit(1)
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 10)
@@ -50,11 +54,25 @@ struct ResultRow: View {
     }
 
     private var hintText: Text? {
-        if isSelected { return Text("↩").font(style.hintSymbolFont) }
+        if isSelected {
+            let hint = Self.actionHint(for: item, commandHeld: isCommandHeld)
+            let symbol = Text(hint.keys).font(style.hintSymbolFont)
+            let title = Text(verbatim: hint.title).font(style.hintFont)
+            return Text("\(symbol) \(title)")
+        }
         guard index < 9 else { return nil }
         let symbol = Text("⌘").font(style.hintSymbolFont)
         let digit = Text(verbatim: "\(index + 1)").font(style.hintFont)
         return Text("\(symbol)\(digit)")
+    }
+}
+
+extension ResultRow {
+    /// The selected row's hint: `↩ Open`, or `⌘↩ Reveal in Finder` while ⌘ is held.
+    /// ⌘↩ falls back to the primary action when a result has no alternate.
+    static func actionHint(for item: ResultItem, commandHeld: Bool) -> (keys: String, title: String) {
+        guard commandHeld else { return ("↩", item.primary.title) }
+        return ("⌘↩", (item.alternate ?? item.primary).title)
     }
 }
 

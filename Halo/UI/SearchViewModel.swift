@@ -15,8 +15,11 @@ final class SearchViewModel: ObservableObject {
     @Published private(set) var notice: PanelNotice?
     @Published private(set) var placeholderText = PlaceholderPicker.classicText
     @Published private(set) var placeholderGeneration = 0
+    @Published private(set) var isCommandHeld = false
 
     var onDismiss: ((DismissReason) -> Void)?
+    /// Writes plain text to the pasteboard (and resyncs the clipboard monitor) for ⌘C.
+    var onCopyText: ((String) -> Void)?
     private let engine: QueryEngine
     private let usage: UsageStore
     private let preferences: Preferences
@@ -50,8 +53,9 @@ final class SearchViewModel: ObservableObject {
         results.indices.contains(selectedIndex) ? results[selectedIndex] : nil
     }
 
-    func reset(mode: SearchMode, query: String = "") {
+    func reset(mode: SearchMode, query: String = "", commandHeld: Bool = false) {
         self.mode = mode
+        isCommandHeld = commandHeld
         if mode == .all {
             let now = Date()
             let weather = weatherService.currentReading(for: preferences.weatherLocation, now: now)
@@ -144,8 +148,15 @@ final class SearchViewModel: ObservableObject {
         setQuery(completion)
     }
 
+    func setCommandHeld(_ held: Bool) {
+        guard isCommandHeld != held else { return }
+        isCommandHeld = held
+    }
+
     func cancel() {
-        if query.isEmpty {
+        if confirmingID != nil {
+            confirmingID = nil
+        } else if query.isEmpty {
             onDismiss?(.cancelled)
         } else {
             setQuery("")
@@ -155,6 +166,29 @@ final class SearchViewModel: ObservableObject {
     func deleteSelected() -> Bool {
         guard let delete = selectedItem?.deleteAction else { return false }
         delete()
+        refresh()
+        return true
+    }
+
+    /// ⌘C: copies the selected result's value without pasting, then closes the panel.
+    func copySelected() -> Bool {
+        guard let item = selectedItem else { return false }
+        if let copy = item.copyAction {
+            copy()
+        } else if let text = item.copyText, let onCopyText {
+            onCopyText(text)
+        } else {
+            return false
+        }
+        confirmingID = nil
+        onDismiss?(.performedAction)
+        return true
+    }
+
+    /// ⌘P: pins or unpins the selected clipboard entry, keeping it selected.
+    func togglePinSelected() -> Bool {
+        guard let pin = selectedItem?.pinAction else { return false }
+        pin()
         refresh()
         return true
     }

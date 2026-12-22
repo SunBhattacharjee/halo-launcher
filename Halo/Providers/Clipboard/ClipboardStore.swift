@@ -66,8 +66,8 @@ final class ClipboardStore {
         scheduleSave()
     }
 
-    func matches(_ item: ClipboardItem, term: Data) -> Bool {
-        textIndex.contains(term, id: item.id) { item.searchableText }
+    func matches(_ item: ClipboardItem, terms: [Data]) -> Bool {
+        textIndex.containsAll(terms, id: item.id) { item.searchableText }
     }
 
     func imageURL(for name: String) -> URL {

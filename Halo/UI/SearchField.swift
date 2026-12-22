@@ -10,6 +10,10 @@ final class SearchFieldBridge {
         moveCaretToEnd()
     }
 
+    var hasTextSelection: Bool {
+        (field?.currentEditor()?.selectedRange.length ?? 0) > 0
+    }
+
     func moveCaretToEnd() {
         guard let editor = field?.currentEditor() else { return }
         editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)

@@ -12,6 +12,7 @@ final class SiteIconStore: ObservableObject {
     private let ioQueue = DispatchQueue(label: "halo.site-icons.io", qos: .utility)
     private var isLoaded = false
     private var pending: [WebSearchEngine]?
+    private var provisional = Set<String>()
     private var inFlight = Set<String>()
     private var retryAfter: [String: Date] = [:]
 
@@ -41,7 +42,7 @@ final class SiteIconStore: ObservableObject {
     }
 
     private func needsFetch(_ site: SiteIconSite, now: Date) -> Bool {
-        icons[site.host] == nil && !inFlight.contains(site.host) && now >= (retryAfter[site.host] ?? .distantPast)
+        (icons[site.host] == nil || provisional.contains(site.host)) && !inFlight.contains(site.host) && now >= (retryAfter[site.host] ?? .distantPast)
     }
 
     private func finishLoading(_ saved: [String: URL]) {
@@ -55,24 +56,39 @@ final class SiteIconStore: ObservableObject {
     private func fetch(_ site: SiteIconSite) {
         inFlight.insert(site.host)
         let loader = loader
-        let file = directory.appendingPathComponent("\(site.host).png")
+        let directory = directory
         Task.detached(priority: .utility) { [weak self] in
             let outcome = await loader.load(site)
-            var saved = false
-            if case .found(let data) = outcome {
-                saved = (try? data.write(to: file, options: .atomic)) != nil
-            }
-            let didSave = saved
-            DispatchQueue.main.async { self?.finish(site, outcome: outcome, file: didSave ? file : nil) }
+            let file = Self.save(outcome, host: site.host, in: directory)
+            DispatchQueue.main.async { self?.finish(site, outcome: outcome, file: file) }
         }
+    }
+
+    private static func save(_ outcome: SiteIconOutcome, host: String, in directory: URL) -> URL? {
+        let file: URL
+        let icon: Data
+        switch outcome {
+        case .found(let data):
+            file = directory.appendingPathComponent("\(host).png")
+            icon = data
+        case .provisional(let data):
+            file = FileManager.default.temporaryDirectory.appendingPathComponent("halo-site-icon-\(host).png")
+            icon = data
+        case .missing, .unreachable:
+            return nil
+        }
+        return (try? icon.write(to: file, options: .atomic)) == nil ? nil : file
     }
 
     private func finish(_ site: SiteIconSite, outcome: SiteIconOutcome, file: URL?) {
         inFlight.remove(site.host)
-        if let file {
-            icons[site.host] = file
+        if let file { icons[site.host] = file }
+        if case .found = outcome, file != nil {
+            provisional.remove(site.host)
             return
         }
-        retryAfter[site.host] = Date().addingTimeInterval(outcome == .unreachable ? Self.unreachableRetry : Self.missingRetry)
+        if case .provisional = outcome, file != nil { provisional.insert(site.host) }
+        let delay = outcome == .missing ? Self.missingRetry : Self.unreachableRetry
+        retryAfter[site.host] = Date().addingTimeInterval(delay)
     }
 }

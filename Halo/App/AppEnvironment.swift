@@ -112,7 +112,6 @@ final class AppEnvironment {
         }
         applyHotkeys()
         observePreferences()
-        observeSiteIcons()
         fetchSiteIcons()
         promptForAccessibilityIfNeeded()
     }
@@ -177,18 +176,6 @@ final class AppEnvironment {
         preferences.objectWillChange
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.applyPreferences() }
-            .store(in: &cancellables)
-    }
-
-    private func observeSiteIcons() {
-        siteIcons.$icons
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self, self.panelController.isVisible,
-                      self.viewModel.results.contains(where: { $0.category == .web || $0.category == .fallback }) else { return }
-                self.viewModel.refresh()
-            }
             .store(in: &cancellables)
     }
 

@@ -17,6 +17,16 @@ struct SiteIconSite: Hashable {
         self.homeURL = homeURL
     }
 
+    var publicDomain: String {
+        let domain = Self.domain(of: host)
+        return host == "www.\(domain)" ? host : domain
+    }
+
+    static func isFetchable(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", url.port == nil, let host = url.host?.lowercased() else { return false }
+        return isPublic(host)
+    }
+
     func isSameSite(as url: URL) -> Bool {
         guard let other = url.host?.lowercased() else { return false }
         return Self.domain(of: other) == Self.domain(of: host)
@@ -50,7 +60,7 @@ enum SiteIconSource {
     }
 
     static func fallback(for site: SiteIconSite) -> URL? {
-        URL(string: "https://icons.duckduckgo.com/ip3/\(site.host).ico")
+        URL(string: "https://icons.duckduckgo.com/ip3/\(site.publicDomain).ico")
     }
 
     private static func candidate(tag: String, order: Int, baseURL: URL) -> (url: URL, rank: Int, order: Int)? {
@@ -59,7 +69,7 @@ enum SiteIconSource {
         let isTouchIcon = rel.contains { $0.hasPrefix("apple-touch-icon") }
         guard isTouchIcon || rel.contains("icon"), let href = attributes["href"], !href.isEmpty else { return nil }
         guard let url = URL(string: href.replacingOccurrences(of: "&amp;", with: "&"), relativeTo: baseURL)?.absoluteURL,
-              ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+              SiteIconSite.isFetchable(url),
               url.pathExtension.lowercased() != "svg", attributes["type"]?.lowercased().contains("svg") != true else { return nil }
         let size = attributes["sizes"].flatMap { Int($0.lowercased().prefix { $0.isNumber }) } ?? 0
         return (url, isTouchIcon ? 1000 + size : size, order)

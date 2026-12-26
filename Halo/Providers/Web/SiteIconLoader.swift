@@ -3,6 +3,7 @@ import Foundation
 
 enum SiteIconOutcome: Equatable {
     case found(Data)
+    case provisional(Data)
     case missing
     case unreachable
 }
@@ -10,6 +11,18 @@ enum SiteIconOutcome: Equatable {
 struct SiteIconResponse {
     let data: Data
     let url: URL
+}
+
+private final class SiteIconRedirectGuard: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(request.url.map(SiteIconSite.isFetchable) == true ? request : nil)
+    }
 }
 
 struct SiteIconLoader {
@@ -43,19 +56,30 @@ struct SiteIconLoader {
             }
         }
 
+        func consider(_ url: URL) async {
+            guard let response = await attempt(url, .image), let image = SiteIconRenderer.decode(response.data) else { return }
+            if image.width > (best?.width ?? 0) { best = image }
+        }
+
         let page = await attempt(site.homeURL, .page)
         let linked = page.flatMap { page -> [URL]? in
             guard site.isSameSite(as: page.url) else { return nil }
             return SiteIconSource.links(inHTML: String(decoding: page.data, as: UTF8.self), baseURL: page.url)
         } ?? []
-        let candidates = linked.prefix(4) + SiteIconSource.wellKnown(for: site) + [SiteIconSource.fallback(for: site)].compactMap { $0 }
-        for url in candidates {
-            guard let response = await attempt(url, .image), let image = SiteIconRenderer.decode(response.data) else { continue }
-            if image.width > (best?.width ?? 0) { best = image }
-            if image.width >= SiteIconRenderer.sharpEnough { break }
+        for url in linked.prefix(4) + SiteIconSource.wellKnown(for: site) where !isSharp(best) {
+            await consider(url)
         }
-        if let best, let tile = SiteIconRenderer.tile(best) { return .found(tile) }
+        if !isSharp(best), !hadFailure, let fallback = SiteIconSource.fallback(for: site) {
+            await consider(fallback)
+        }
+        if let best, let tile = SiteIconRenderer.tile(best) {
+            return hadFailure && !isSharp(best) ? .provisional(tile) : .found(tile)
+        }
         return hadFailure ? .unreachable : .missing
+    }
+
+    private func isSharp(_ image: CGImage?) -> Bool {
+        (image?.width ?? 0) >= SiteIconRenderer.sharpEnough
     }
 
     private static func download(_ url: URL, kind: Kind, session: URLSession) async throws -> SiteIconResponse? {
@@ -64,7 +88,7 @@ struct SiteIconLoader {
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
             forHTTPHeaderField: "User-Agent"
         )
-        let (bytes, response) = try await session.bytes(for: request)
+        let (bytes, response) = try await session.bytes(for: request, delegate: SiteIconRedirectGuard())
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             bytes.task.cancel()
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0

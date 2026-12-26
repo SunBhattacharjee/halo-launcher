@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Foundation
 import XCTest
 @testable import Halo
@@ -97,6 +97,32 @@ final class SiteIconTests: XCTestCase {
         guard case .found = await loader.load(try site("https://example.com/?q={query}")) else {
             return XCTFail("expected an icon")
         }
+    }
+
+    func testFallbackServiceSeesOnlyThePublicDomain() throws {
+        let fallback = SiteIconSource.fallback(for: try site("https://jira.corp.example.com/?q={query}"))
+        XCTAssertEqual(fallback?.absoluteString, "https://icons.duckduckgo.com/ip3/example.com.ico")
+    }
+
+    func testPrivateIconLinksAreIgnored() throws {
+        let base = try XCTUnwrap(URL(string: "https://example.com/"))
+        let html = #"<link rel="icon" href="https://192.168.1.1/x.png"><link rel="icon" href="http://example.com/y.png">"#
+        XCTAssertEqual(SiteIconSource.links(inHTML: html, baseURL: base), [])
+    }
+
+    func testBlurryIconAfterAFailureIsProvisional() async throws {
+        let small = try XCTUnwrap(smallPNG(size: 16))
+        let target = try site("https://example.com/?q={query}")
+        let outcome = await SiteIconLoader { url, _ in
+            if url.host != "example.com" { XCTFail("the fallback must wait until the site answers") }
+            if url.path == "/favicon.ico" { return SiteIconResponse(data: small, url: url) }
+            throw URLError(.timedOut)
+        }.load(target)
+        guard case .provisional = outcome else { return XCTFail("expected a provisional icon") }
+    }
+
+    private func smallPNG(size: Int) throws -> Data? {
+        NSBitmapImageRep(cgImage: try image(size: size)).representation(using: .png, properties: [:])
     }
 
     func testLoaderTellsMissingFromUnreachable() async throws {

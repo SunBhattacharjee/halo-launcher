@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 struct Snippet: Codable, Identifiable, Hashable {
@@ -6,6 +7,39 @@ struct Snippet: Codable, Identifiable, Hashable {
     var keyword: String
     var content: String
     var collection: String? = nil
+
+    var preview: String {
+        content.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    var displayName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { return trimmed }
+        return keyword.isEmpty ? preview : keyword
+    }
+
+    var isUsable: Bool {
+        !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func matchesShortcut(_ text: String) -> Bool {
+        !keyword.isEmpty && keyword.lowercased() == text.lowercased()
+    }
+}
+
+enum SnippetShortcut {
+    static func issue(for snippet: Snippet, among snippets: [Snippet]) -> String? {
+        guard !snippet.keyword.isEmpty else { return nil }
+        if snippet.keyword.contains(where: \.isWhitespace) {
+            return "Shortcuts can't contain spaces."
+        }
+        guard let clash = snippets.first(where: { $0.id != snippet.id && $0.matchesShortcut(snippet.keyword) }) else { return nil }
+        let owner = clash.name.isEmpty ? "another snippet" : clash.name
+        return "“\(snippet.keyword)” is already used by \(owner)."
+    }
 }
 
 protocol TextExpander: AnyObject {
@@ -13,15 +47,15 @@ protocol TextExpander: AnyObject {
     func stop()
 }
 
-final class SnippetStore {
-    private static let fileURL = AppPaths.support.appendingPathComponent("snippets.json")
-
-    private(set) var snippets: [Snippet]
+final class SnippetStore: ObservableObject {
+    @Published private(set) var snippets: [Snippet]
     private var keys: [UUID: (name: SearchKey, keyword: SearchKey)] = [:]
     private let debouncer = Debouncer(delay: 1)
+    private let fileURL: URL
 
-    init() {
-        snippets = JSONFile.read([Snippet].self, from: Self.fileURL) ?? []
+    init(fileURL: URL = AppPaths.support.appendingPathComponent("snippets.json")) {
+        self.fileURL = fileURL
+        snippets = JSONFile.read([Snippet].self, from: fileURL) ?? []
     }
 
     func upsert(_ snippet: Snippet) {
@@ -32,6 +66,15 @@ final class SnippetStore {
             snippets.append(snippet)
         }
         scheduleSave()
+    }
+
+    func update(_ snippet: Snippet) {
+        guard snippets.contains(where: { $0.id == snippet.id }) else { return }
+        upsert(snippet)
+    }
+
+    func merge(_ imported: [Snippet]) {
+        imported.forEach(upsert)
     }
 
     func remove(id: UUID) {
@@ -54,7 +97,7 @@ final class SnippetStore {
     private func scheduleSave() {
         debouncer.schedule { [weak self] in
             guard let self else { return }
-            JSONFile.write(self.snippets, to: Self.fileURL)
+            JSONFile.write(self.snippets, to: self.fileURL)
         }
     }
 }

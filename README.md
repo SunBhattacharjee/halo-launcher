@@ -148,6 +148,7 @@ Open **Settings…** from the menu bar icon (or press ⌘, while Halo or its men
 | Search | Turn file search on or off, choose which folders it covers (Desktop, Documents and Downloads by default), and pick the base currency (Automatic follows your Mac's region) |
 | Keywords | Change the trigger keywords for clipboard, file search, audio output and other built-in features. Halo blocks keywords already used by another feature |
 | Clipboard | History on/off, how many items to keep, apps to ignore, Clear History |
+| Snippets | Save text you type often, such as an address, with a name and a shortcut like `!ad`. Paste it by typing the shortcut or `snip <name>` in Halo. Included in settings backups |
 | Permissions | Accessibility status, plus shortcuts to Automation settings |
 
 If a hotkey you pick is already used by macOS (for example ⌘Space while Spotlight still has it) or by another app, Halo keeps your previous hotkey and shows the reason in red.
@@ -163,7 +164,7 @@ If a hotkey you pick is already used by macOS (for example ⌘Space while Spotli
 ## Where data lives
 
 - **Settings:** the `com.sunbhattacharjee.halo` preferences domain.
-- **Clipboard history, images, learned rankings and cached exchange rates:** `~/Library/Application Support/Halo/`.
+- **Snippets, clipboard history, images, learned rankings and cached exchange rates:** `~/Library/Application Support/Halo/`.
 - **Site icons** for web searches are downloaded once and kept in the same folder. Halo asks the site itself first, then DuckDuckGo's icon service, which receives only the site's domain. Your searches are never sent for this, and local or private addresses keep the globe.
 - **Exchange rates** come from ExchangeRate-API (Frankfurter as fallback), refresh at most every 12 hours when you convert, and keep working offline from the last download.
 
@@ -196,17 +197,12 @@ How it stays fast:
 
 ## Features behind flags
 
-The foundations are in place but switched off:
-
-```bash
-defaults write com.sunbhattacharjee.halo feature.snippets -bool YES
-```
+The foundation is in place but switched off:
 
 ```bash
 defaults write com.sunbhattacharjee.halo feature.contextSearch -bool YES
 ```
 
-- **Snippets:** store, provider and a `TextExpander` protocol. Search with `snip <name>`. There is no editor UI or keystroke expansion yet.
 - **Context search:** a hotkey (⌃⌥Space) reads the selected text through Accessibility and opens Halo pre-filled with it.
 
 ## Notes

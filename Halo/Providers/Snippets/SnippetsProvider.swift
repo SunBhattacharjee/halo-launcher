@@ -3,6 +3,7 @@ import Foundation
 final class SnippetsProvider: ResultProvider {
     let id = "snippets"
     var isEnabled: Bool { FeatureFlags.isEnabled(.snippets) }
+    private static let exactShortcutScore = 900.0
     private let store: SnippetStore
     private let paster: ClipboardPaster
     private let notify: (PanelNotice) -> Void
@@ -17,11 +18,18 @@ final class SnippetsProvider: ResultProvider {
     }
 
     func results(for query: Query) -> [ResultItem] {
-        guard let term = searchTerm(for: query) else { return [] }
+        guard let term = searchTerm(for: query) else { return exactShortcutItems(for: query) }
         return store.snippets.compactMap { snippet in
-            guard let score = score(snippet, term: term) else { return nil }
-            return makeItem(snippet, score: score)
+            guard snippet.isUsable, let score = score(snippet, term: term) else { return nil }
+            return makeItem(snippet, score: score + 1000)
         }
+    }
+
+    private func exactShortcutItems(for query: Query) -> [ResultItem] {
+        guard query.mode == .all else { return [] }
+        return store.snippets
+            .filter { $0.isUsable && $0.matchesShortcut(query.text) }
+            .map { makeItem($0, score: Self.exactShortcutScore) }
     }
 
     private func searchTerm(for query: Query) -> [UInt8]? {
@@ -58,14 +66,14 @@ final class SnippetsProvider: ResultProvider {
 
     private func makeItem(_ snippet: Snippet, score: Double) -> ResultItem {
         let paster = self.paster
-        let preview = snippet.content.replacingOccurrences(of: "\n", with: " ")
+        let preview = snippet.preview
         return ResultItem(
             id: "snippet:\(snippet.id.uuidString)",
-            title: snippet.name,
+            title: snippet.displayName,
             subtitle: snippet.keyword.isEmpty ? preview : "\(snippet.keyword) · \(preview)",
             icon: .symbol("text.quote"),
             category: .snippet,
-            score: score + 1000,
+            score: score,
             primary: pasteAction(snippet.content),
             alternate: ResultAction(title: "Copy") { paster.copy(text: snippet.content) },
             copyText: snippet.content

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WebSearchSettingsView: View {
     @ObservedObject var preferences: Preferences
+    @ObservedObject var siteIcons: SiteIconStore
     let isBuiltInKeyword: (String) -> Bool
     @State private var draft: WebSearchDraft?
     @State private var isConfirmingRestore = false
@@ -20,6 +21,7 @@ struct WebSearchSettingsView: View {
                 ForEach($preferences.webSearchEngines) { $engine in
                     WebSearchEngineRow(
                         engine: $engine,
+                        iconURL: siteIcons.iconURL(for: engine),
                         warning: warning(for: engine),
                         onEdit: { draft = WebSearchDraft(editing: engine) },
                         onDelete: { remove(engine.id) }
@@ -76,6 +78,7 @@ struct WebSearchSettingsView: View {
 
 struct WebSearchEngineRow: View {
     @Binding var engine: WebSearchEngine
+    let iconURL: URL?
     let warning: String?
     let onEdit: () -> Void
     let onDelete: () -> Void
@@ -86,6 +89,7 @@ struct WebSearchEngineRow: View {
                 Toggle("Enable \(engine.name)", isOn: $engine.isEnabled)
                     .toggleStyle(.checkbox)
                     .labelsHidden()
+                icon
                 Text(engine.name)
                     .lineLimit(1)
                 if engine.isFallback {
@@ -115,6 +119,19 @@ struct WebSearchEngineRow: View {
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
+        }
+    }
+
+    @ViewBuilder private var icon: some View {
+        if let iconURL {
+            Image(nsImage: IconCache.shared.thumbnail(for: iconURL))
+                .resizable()
+                .frame(width: 16, height: 16)
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        } else {
+            Image(systemName: "globe")
+                .foregroundStyle(.secondary)
+                .frame(width: 16, height: 16)
         }
     }
 }

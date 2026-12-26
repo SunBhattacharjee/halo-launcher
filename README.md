@@ -144,7 +144,7 @@ Open **Settings…** from the menu bar icon (or press ⌘, while Halo or its men
 |---|---|
 | General | Hotkeys, Launch at login, base time zone (your Mac's by default), and **Backup**: Export Settings… / Import Settings… to move settings between Macs (clipboard history is never exported) |
 | Appearance | Two themes: Spotlight (rounded, translucent) and Mono (square, flat, pure black/white, JetBrains Mono). Living placeholder lines (word of the day, movie quotes, jokes, quotes, tips, greetings), optional city/postal-code morning weather (Open-Meteo, no location permissions), and panel open/close animations |
-| Web Search | Add, edit or disable keyword searches and choose fallbacks. To add one, paste the link of any search results page from that site and pick a keyword. Halo blocks keywords that are already in use |
+| Web Search | Add, edit or disable keyword searches and choose fallbacks. To add one, paste the link of any search results page from that site and pick a keyword. Halo blocks keywords that are already in use. Each site's icon appears automatically |
 | Search | Turn file search on or off, choose which folders it covers (Desktop, Documents and Downloads by default), and pick the base currency (Automatic follows your Mac's region) |
 | Keywords | Change the trigger keywords for clipboard, file search, audio output and other built-in features. Halo blocks keywords already used by another feature |
 | Clipboard | History on/off, how many items to keep, apps to ignore, Clear History |
@@ -165,6 +165,7 @@ If a hotkey you pick is already used by macOS (for example ⌘Space while Spotli
 
 - **Settings:** the `com.sunbhattacharjee.halo` preferences domain.
 - **Snippets, clipboard history, images, learned rankings and cached exchange rates:** `~/Library/Application Support/Halo/`.
+- **Site icons** for web searches are downloaded once and kept in the same folder. Halo asks the site itself first, then DuckDuckGo's icon service, which receives only the site's domain. Your searches are never sent for this, and local or private addresses keep the globe.
 - **Exchange rates** come from ExchangeRate-API (Frankfurter as fallback), refresh at most every 12 hours when you convert, and keep working offline from the last download.
 
 ## Architecture

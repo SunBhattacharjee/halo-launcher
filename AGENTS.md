@@ -71,14 +71,14 @@ Halo/
 │   │               (open.er-api + Frankfurter fallback, 12h cache on disk), CurrencyProvider (`12usd to inr`, bare `12usd` → base)
 │   ├── Context/    SelectedTextReader (AXUIElement selected text, behind `feature.contextSearch`)
 │   ├── Files/      FileSearchProvider (AsyncResultProvider), SpotlightFileSearch (80ms debounce, 2-pass NSMetadataQuery)
-│   ├── Snippets/   Snippet, SnippetStore, SnippetsProvider, TextExpander protocol (behind `feature.snippets`)
+│   ├── Snippets/   Snippet, SnippetStore, SnippetsProvider, TextExpander protocol (unused until expansion ships). `snip` search, exact shortcut match in normal search
 │   ├── System/     SystemCommand, SystemCommandCatalog, SystemCommandsProvider (`bright`/`vol`, `default browser`)
 │   └── Web/        WebSearchEngine, URLDetector, WebSearchProvider (keywords, URLs, fallbacks)
 ├── SystemControl/  AudioDevices, Volume, Brightness, Power & KeepAwake, DesktopControls (Appearance, WiFi,
 │                   FinderControl, RunningApps, DefaultBrowser, SettingsPane), InputEvents, Scripting,
 │                   SystemStatus (command subtitles cached off-main on panel show / after a command)
 ├── Settings/       Preferences, SettingsBackup / SettingsBackupService, LegacyDefaultsMigration,
-│                   LaunchAtLogin (SMAppService), SettingsWindowPresenter, SettingsView
+│                   LaunchAtLogin (SMAppService), SettingsWindowPresenter, SettingsView, SnippetsSettingsView
 └── Permissions/    Permissions (Accessibility checks/prompts, System Settings deep links)
 
 Tests/HaloTests/    Pure-logic XCTest suites (@testable import Halo)
@@ -101,7 +101,7 @@ Design/icon/        Icon concepts (SVG/PNG)
 
 ### Matching & Scoring Bands
 Keep new providers consistent with the existing score ranges so results rank predictably:
-- **Routed keyword items:** Clipboard (`3000 - index`, `+1000` if pinned), Audio outputs (`3000 - index`), Web keyword searches (`2000` with term, `1500` empty), File search (`fuzzy + 1000`), Snippets (`fuzzy + 1000`).
+- **Routed keyword items:** Clipboard (`3000 - index`, `+1000` if pinned), Audio outputs (`3000 - index`), Web keyword searches (`2000` with term, `1500` empty), File search (`fuzzy + 1000`), Snippets (`fuzzy + 1000`; an exact shortcut typed without `snip` scores `900`, below an exact app name).
 - **Dynamic level commands (`bright 60`, `vol 30`):** `2000`.
 - **Explicit URLs (`https://...`, `www....`):** `1200`.
 - **Default browser commands:** `800 + match * 0.1`.

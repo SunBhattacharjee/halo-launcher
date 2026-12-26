@@ -73,12 +73,14 @@ Halo/
 │   ├── Files/      FileSearchProvider (AsyncResultProvider), SpotlightFileSearch (80ms debounce, 2-pass NSMetadataQuery)
 │   ├── Snippets/   Snippet, SnippetStore, SnippetsProvider, TextExpander protocol (unused until expansion ships). `snip` search, exact shortcut match in normal search
 │   ├── System/     SystemCommand, SystemCommandCatalog, SystemCommandsProvider (`bright`/`vol`, `default browser`)
-│   └── Web/        WebSearchEngine, URLDetector, WebSearchProvider (keywords, URLs, fallbacks)
+│   └── Web/        WebSearchEngine, WebSearchTemplate (pasted link → `{query}` template), WebSearchDraft (add/edit validation),
+│                   URLDetector, WebSearchProvider (keywords, URLs, fallbacks)
 ├── SystemControl/  AudioDevices, Volume, Brightness, Power & KeepAwake, DesktopControls (Appearance, WiFi,
 │                   FinderControl, RunningApps, DefaultBrowser, SettingsPane), InputEvents, Scripting,
 │                   SystemStatus (command subtitles cached off-main on panel show / after a command)
 ├── Settings/       Preferences, SettingsBackup / SettingsBackupService, LegacyDefaultsMigration,
-│                   LaunchAtLogin (SMAppService), SettingsWindowPresenter, SettingsView, SnippetsSettingsView
+│                   LaunchAtLogin (SMAppService), SettingsWindowPresenter, SettingsView, SnippetsSettingsView,
+│                   WebSearchSettingsView
 └── Permissions/    Permissions (Accessibility checks/prompts, System Settings deep links)
 
 Tests/HaloTests/    Pure-logic XCTest suites (@testable import Halo)

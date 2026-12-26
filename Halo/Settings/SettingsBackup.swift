@@ -29,6 +29,7 @@ struct SettingsBackup: Codable {
     var appVersion: String
     var preferences: PreferencesSnapshot
     var usage: Data?
+    var snippets: [Snippet]?
 }
 
 enum SettingsBackupError: LocalizedError {
@@ -46,11 +47,12 @@ enum SettingsBackupError: LocalizedError {
 }
 
 enum SettingsBackupService {
-    static func export(preferences: Preferences, usage: UsageStore, includeUsage: Bool, to url: URL) throws {
+    static func export(preferences: Preferences, usage: UsageStore, snippets: SnippetStore, includeUsage: Bool, to url: URL) throws {
         let backup = SettingsBackup(
             appVersion: appVersion,
             preferences: preferences.snapshot(),
-            usage: includeUsage ? usage.exportData() : nil
+            usage: includeUsage ? usage.exportData() : nil,
+            snippets: snippets.snippets
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -58,7 +60,7 @@ enum SettingsBackupService {
         try encoder.encode(backup).write(to: url, options: .atomic)
     }
 
-    static func restore(from url: URL, preferences: Preferences, usage: UsageStore) throws {
+    static func restore(from url: URL, preferences: Preferences, usage: UsageStore, snippets: SnippetStore) throws {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let data = try? Data(contentsOf: url),
@@ -71,6 +73,9 @@ enum SettingsBackupService {
         preferences.apply(backup.preferences)
         if let usageData = backup.usage {
             usage.importData(usageData)
+        }
+        if let imported = backup.snippets {
+            snippets.merge(imported)
         }
     }
 

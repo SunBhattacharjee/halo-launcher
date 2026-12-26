@@ -18,9 +18,9 @@ enum FeatureFlags {
         switch feature {
         case .appLauncher, .webSearch, .systemCommands, .clipboard, .calculator:
             return true
-        case .fileSearch, .audioOutput, .currency:
+        case .fileSearch, .audioOutput, .currency, .snippets:
             return flag(feature, default: true)
-        case .snippets, .contextSearch:
+        case .contextSearch:
             return flag(feature, default: false)
         }
     }

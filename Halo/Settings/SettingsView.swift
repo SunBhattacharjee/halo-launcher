@@ -7,7 +7,7 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            GeneralSettingsView(preferences: environment.preferences, hotkeyStatus: environment.hotkeyStatus, usage: environment.usage)
+            GeneralSettingsView(preferences: environment.preferences, hotkeyStatus: environment.hotkeyStatus, usage: environment.usage, snippets: environment.snippetStore)
                 .tabItem { Label("General", systemImage: "gearshape") }
             AppearanceSettingsView(preferences: environment.preferences, weatherService: environment.weatherService)
                 .tabItem { Label("Appearance", systemImage: "sparkles") }
@@ -19,10 +19,14 @@ struct SettingsView: View {
                 .tabItem { Label("Keywords", systemImage: "character.cursor.ibeam") }
             ClipboardSettingsView(preferences: environment.preferences, store: environment.clipboardStore)
                 .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
+            if FeatureFlags.isEnabled(.snippets) {
+                SnippetsSettingsView(store: environment.snippetStore, preferences: environment.preferences)
+                    .tabItem { Label("Snippets", systemImage: "text.quote") }
+            }
             PermissionsSettingsView()
                 .tabItem { Label("Permissions", systemImage: "lock.shield") }
         }
-        .frame(width: 620, height: 480)
+        .frame(width: 680, height: 480)
         .onAppear { SettingsWindowPresenter.shared.prepareToShow() }
     }
 }
@@ -31,6 +35,7 @@ struct GeneralSettingsView: View {
     @ObservedObject var preferences: Preferences
     @ObservedObject var hotkeyStatus: HotkeyStatus
     let usage: UsageStore
+    let snippets: SnippetStore
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
 
     var body: some View {
@@ -52,7 +57,7 @@ struct GeneralSettingsView: View {
                     .onChange(of: launchAtLogin) { _, enabled in LaunchAtLogin.set(enabled) }
             }
             TimeZoneSettingsSection(preferences: preferences)
-            BackupSettingsSection(preferences: preferences, usage: usage)
+            BackupSettingsSection(preferences: preferences, usage: usage, snippets: snippets)
         }
         .formStyle(.grouped)
     }
@@ -87,6 +92,7 @@ struct HotkeyPicker: View {
 struct BackupSettingsSection: View {
     let preferences: Preferences
     let usage: UsageStore
+    let snippets: SnippetStore
     @State private var includeUsage = true
     @State private var status: String?
     @State private var isError = false
@@ -106,7 +112,7 @@ struct BackupSettingsSection: View {
         } header: {
             Text("Backup")
         } footer: {
-            Text("Moves hotkeys, web searches and clipboard preferences between Macs. Clipboard history is never included.")
+            Text("Moves hotkeys, web searches, snippets and clipboard preferences between Macs. The file includes the text of your snippets. Clipboard history is never included.")
                 .foregroundStyle(.secondary)
         }
     }
@@ -117,7 +123,7 @@ struct BackupSettingsSection: View {
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         run("Exported to \(url.lastPathComponent).") {
-            try SettingsBackupService.export(preferences: preferences, usage: usage, includeUsage: includeUsage, to: url)
+            try SettingsBackupService.export(preferences: preferences, usage: usage, snippets: snippets, includeUsage: includeUsage, to: url)
         }
     }
 
@@ -127,7 +133,7 @@ struct BackupSettingsSection: View {
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         run("Imported settings from \(url.lastPathComponent).") {
-            try SettingsBackupService.restore(from: url, preferences: preferences, usage: usage)
+            try SettingsBackupService.restore(from: url, preferences: preferences, usage: usage, snippets: snippets)
         }
     }
 
@@ -412,7 +418,7 @@ struct PermissionsSettingsView: View {
             Section {
                 PermissionRow(
                     title: "Accessibility",
-                    detail: "Needed to paste from clipboard history, control media keys and read selected text.",
+                    detail: "Needed to paste from clipboard history and snippets, control media keys and read selected text.",
                     granted: accessibilityGranted
                 ) {
                     Permissions.openAccessibilitySettings()

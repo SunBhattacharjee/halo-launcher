@@ -1,11 +1,15 @@
+import Combine
 import SwiftUI
 
 struct SnippetsSettingsView: View {
     @ObservedObject var store: SnippetStore
     @ObservedObject var preferences: Preferences
+    @State private var accessibilityGranted = Permissions.isAccessibilityTrusted
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
+            expansionSection
             Section {
                 if store.snippets.isEmpty {
                     Text("No snippets yet. Add one for text you type often, such as your address.")
@@ -14,17 +18,39 @@ struct SnippetsSettingsView: View {
                 ForEach(store.snippets) { snippet in
                     SnippetRow(
                         snippet: binding(for: snippet),
-                        issue: SnippetShortcut.issue(for: snippet, among: store.snippets)
+                        issue: SnippetShortcut.issue(for: snippet, among: store.snippets, expandsWhileTyping: preferences.snippetExpansionEnabled)
                     ) { store.remove(id: snippet.id) }
                 }
             } header: {
-                Text("In Halo, type a snippet's shortcut or “\(searchKeyword)” and its name, then press Return to paste it.")
+                Text("You can also open Halo, type a snippet's shortcut or “\(searchKeyword)” and its name, then press Return to paste it.")
             }
             Section {
                 Button("Add Snippet", action: add)
             }
         }
         .formStyle(.grouped)
+        .onReceive(timer) { _ in
+            accessibilityGranted = Permissions.isAccessibilityTrusted
+        }
+    }
+
+    private var expansionSection: some View {
+        Section {
+            Toggle("Fill in shortcuts as I type, in any app", isOn: $preferences.snippetExpansionEnabled)
+            if preferences.snippetExpansionEnabled && !accessibilityGranted {
+                HStack {
+                    Text("Halo needs Accessibility permission for this.")
+                        .foregroundStyle(.orange)
+                    Spacer()
+                    Button("Open Settings", action: Permissions.openAccessibilitySettings)
+                }
+            }
+        } footer: {
+            Text("Halo watches for your shortcuts and never saves what you type. It pauses in password fields that use macOS secure input.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var searchKeyword: String {

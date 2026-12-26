@@ -38,6 +38,11 @@ final class ClipboardMonitor {
         lastChangeCount = pasteboard.changeCount
     }
 
+    func captureLatest() {
+        guard timer != nil else { return }
+        poll()
+    }
+
     private func poll() {
         let count = pasteboard.changeCount
         guard count != lastChangeCount else { return }

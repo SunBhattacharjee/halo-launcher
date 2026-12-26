@@ -19,6 +19,7 @@ struct PreferencesSnapshot: Codable {
     var panelTheme: PanelTheme?
     var baseTimeZoneID: String?
     var baseCurrency: String?
+    var snippetExpansionEnabled: Bool?
 }
 
 struct SettingsBackup: Codable {

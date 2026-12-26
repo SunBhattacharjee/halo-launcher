@@ -22,6 +22,7 @@ final class Preferences: ObservableObject, KeywordSource {
     @Published var panelTheme: PanelTheme { didSet { save(panelTheme, .panelTheme) } }
     @Published var baseTimeZoneID: String { didSet { save(baseTimeZoneID, .baseTimeZoneID) } }
     @Published var baseCurrency: String { didSet { save(baseCurrency, .baseCurrency) } }
+    @Published var snippetExpansionEnabled: Bool { didSet { save(snippetExpansionEnabled, .snippetExpansionEnabled) } }
 
     private enum Key: String {
         case launcherHotkey
@@ -42,6 +43,7 @@ final class Preferences: ObservableObject, KeywordSource {
         case panelTheme
         case baseTimeZoneID
         case baseCurrency
+        case snippetExpansionEnabled
     }
 
     static let defaultIgnoredApps = [
@@ -76,6 +78,7 @@ final class Preferences: ObservableObject, KeywordSource {
         panelTheme = Self.load(.panelTheme) ?? .fallback
         baseTimeZoneID = Self.load(.baseTimeZoneID) ?? ""
         baseCurrency = Self.sanitizedCurrency(Self.load(.baseCurrency) ?? "")
+        snippetExpansionEnabled = Self.load(.snippetExpansionEnabled) ?? true
     }
 
     var baseTimeZone: TimeZone {
@@ -113,7 +116,8 @@ final class Preferences: ObservableObject, KeywordSource {
             panelAnimationsEnabled: panelAnimationsEnabled,
             panelTheme: panelTheme,
             baseTimeZoneID: baseTimeZoneID,
-            baseCurrency: baseCurrency
+            baseCurrency: baseCurrency,
+            snippetExpansionEnabled: snippetExpansionEnabled
         )
     }
 
@@ -157,6 +161,9 @@ final class Preferences: ObservableObject, KeywordSource {
         }
         if let currency = snapshot.baseCurrency {
             baseCurrency = Self.sanitizedCurrency(currency)
+        }
+        if let expansion = snapshot.snippetExpansionEnabled {
+            snippetExpansionEnabled = expansion
         }
     }
 

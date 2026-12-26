@@ -91,6 +91,27 @@ final class SnippetTests: XCTestCase {
         XCTAssertTrue(provider.results(for: Query("snip ", mode: .all)).isEmpty)
     }
 
+    func testExpandableNeedsSymbolLengthAndText() {
+        XCTAssertTrue(snippet("A", "!ad").isExpandable)
+        XCTAssertFalse(snippet("A", "ad").isExpandable)
+        XCTAssertFalse(snippet("A", "!").isExpandable)
+        XCTAssertFalse(snippet("A", "! ad").isExpandable)
+        XCTAssertFalse(snippet("A", "!ad", " ").isExpandable)
+    }
+
+    func testExpansionIssues() {
+        let home = snippet("Home", "!ad")
+        let long = snippet("Long", "!address")
+        let all = [home, long]
+        XCTAssertNil(SnippetShortcut.issue(for: home, among: all, expandsWhileTyping: true))
+        XCTAssertNil(SnippetShortcut.issue(for: long, among: all))
+        XCTAssertEqual(
+            SnippetShortcut.issue(for: long, among: all, expandsWhileTyping: true),
+            "Typing this fills in “!ad” first. Change one of the two shortcuts."
+        )
+        XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Plain", "ad"), among: [], expandsWhileTyping: true))
+    }
+
     func testBackupRoundTripsSnippetsAndOldBackupsDecode() throws {
         let home = snippet("Home", "!ad")
         let backup = SettingsBackup(appVersion: "1", preferences: Preferences.shared.snapshot(), usage: nil, snippets: [home])

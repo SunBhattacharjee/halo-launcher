@@ -10,7 +10,7 @@ Project guide and engineering guardrails for **Halo** — a native macOS launche
 - **Distribution:** Non-sandboxed menu-bar app (`LSUIElement = true`) distributed as `Halo.dmg`. It cannot be sandboxed because Accessibility, Apple Events, and private frameworks (`DisplayServices`, `login.framework`) require unsandboxed execution.
 - **Data locations:**
   - Settings: `UserDefaults` domain `com.sunbhattacharjee.halo`
-  - Persistent data: `~/Library/Application Support/Halo/` (`usage.json`, `clipboard.json`, `snippets.json`, `exchange-rates.json`, `ClipboardImages/`)
+  - Persistent data: `~/Library/Application Support/Halo/` (`usage.json`, `clipboard.json`, `snippets.json`, `exchange-rates.json`, `ClipboardImages/`, `SiteIcons/`)
 
 ## Build, Test, Packaging & CI/CD
 
@@ -74,7 +74,9 @@ Halo/
 │   ├── Snippets/   Snippet, SnippetStore, SnippetsProvider, TextExpander protocol (behind `feature.snippets`)
 │   ├── System/     SystemCommand, SystemCommandCatalog, SystemCommandsProvider (`bright`/`vol`, `default browser`)
 │   └── Web/        WebSearchEngine, WebSearchTemplate (pasted link → `{query}` template), WebSearchDraft (add/edit validation),
-│                   URLDetector, WebSearchProvider (keywords, URLs, fallbacks)
+│                   URLDetector, WebSearchProvider (keywords, URLs, fallbacks),
+│                   SiteIconStore (icons kept in SiteIcons/, fetched once per site), SiteIconLoader (site first, then DuckDuckGo;
+│                   private hosts are never contacted), SiteIconSource (link parsing), SiteIconRenderer (tiles)
 ├── SystemControl/  AudioDevices, Volume, Brightness, Power & KeepAwake, DesktopControls (Appearance, WiFi,
 │                   FinderControl, RunningApps, DefaultBrowser, SettingsPane), InputEvents, Scripting,
 │                   SystemStatus (command subtitles cached off-main on panel show / after a command)

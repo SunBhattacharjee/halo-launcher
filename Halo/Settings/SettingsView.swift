@@ -11,7 +11,7 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             AppearanceSettingsView(preferences: environment.preferences, weatherService: environment.weatherService)
                 .tabItem { Label("Appearance", systemImage: "sparkles") }
-            WebSearchSettingsView(preferences: environment.preferences, isBuiltInKeyword: environment.isBuiltInKeyword)
+            WebSearchSettingsView(preferences: environment.preferences, siteIcons: environment.siteIcons, isBuiltInKeyword: environment.isBuiltInKeyword)
                 .tabItem { Label("Web Search", systemImage: "globe") }
             SearchSettingsView(preferences: environment.preferences)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }

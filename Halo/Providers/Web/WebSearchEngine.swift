@@ -15,7 +15,7 @@ struct WebSearchEngine: Codable, Identifiable, Hashable {
 
     var homeURL: URL? {
         guard let url = url(for: ""), let scheme = url.scheme, let host = url.host else { return nil }
-        return URL(string: "\(scheme)://\(host)")
+        return URL(string: "\(scheme)://\(host)\(url.port.map { ":\($0)" } ?? "")")
     }
 
     static let defaults: [WebSearchEngine] = [

@@ -6,8 +6,10 @@ final class WebSearchProvider: ResultProvider {
     let usesCustomKeywords = true
     var builtInKeywords: () -> Set<String> = { [] }
     private let preferences: Preferences
+    private let siteIcons: SiteIconStore
 
-    init(preferences: Preferences) {
+    init(preferences: Preferences, siteIcons: SiteIconStore) {
+        self.siteIcons = siteIcons
         self.preferences = preferences
     }
 
@@ -45,7 +47,7 @@ final class WebSearchProvider: ResultProvider {
             id: "web:\(engine.id)",
             title: hasTerm ? "Search \(engine.name) for “\(term)”" : "Search \(engine.name)",
             subtitle: hasTerm ? engine.name : "Type your search, or press ↩ to open \(engine.name)",
-            icon: .symbol("globe"),
+            icon: icon(for: engine, fallback: "globe"),
             category: .web,
             score: hasTerm ? 2000 : 1500,
             primary: ResultAction(title: "Search") { Self.open(url) },
@@ -60,7 +62,7 @@ final class WebSearchProvider: ResultProvider {
             id: "web:fallback:\(engine.id)",
             title: "Search \(engine.name) for “\(term)”",
             subtitle: "Web search",
-            icon: .symbol("magnifyingglass"),
+            icon: icon(for: engine, fallback: "magnifyingglass"),
             category: .fallback,
             score: 1 - Double(order) * 0.01,
             primary: ResultAction(title: "Search") { Self.open(url) },
@@ -81,6 +83,10 @@ final class WebSearchProvider: ResultProvider {
             learnsFromUsage: false,
             copyText: url.absoluteString
         )
+    }
+
+    private func icon(for engine: WebSearchEngine, fallback symbol: String) -> ResultIcon {
+        siteIcons.iconURL(for: engine).map(ResultIcon.image) ?? .symbol(symbol)
     }
 
     private static func open(_ url: URL?) {

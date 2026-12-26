@@ -11,6 +11,7 @@ final class AppEnvironment {
     let snippetStore: SnippetStore
     let weatherService: WeatherService
     let exchangeRates: ExchangeRateService
+    let siteIcons: SiteIconStore
     let systemStatus: SystemStatusCache
     let viewModel: SearchViewModel
     let panelController: PanelController
@@ -34,10 +35,11 @@ final class AppEnvironment {
         let snippetStore = SnippetStore()
         let weatherService = WeatherService()
         let exchangeRates = ExchangeRateService()
+        let siteIcons = SiteIconStore()
         let systemStatus = SystemStatusCache()
         let relay = NoticeRelay()
         let notify: (PanelNotice) -> Void = { relay.post($0) }
-        let webSearch = WebSearchProvider(preferences: preferences)
+        let webSearch = WebSearchProvider(preferences: preferences, siteIcons: siteIcons)
         let engine = QueryEngine(
             providers: [
                 AppsProvider(index: appIndex),
@@ -72,6 +74,7 @@ final class AppEnvironment {
         self.snippetStore = snippetStore
         self.weatherService = weatherService
         self.exchangeRates = exchangeRates
+        self.siteIcons = siteIcons
         self.systemStatus = systemStatus
         self.viewModel = viewModel
         let panelController = PanelController(viewModel: viewModel, preferences: preferences)
@@ -100,6 +103,7 @@ final class AppEnvironment {
         systemStatus.refresh()
         panelController.onShow = { [weak self] in
             self?.appIndex.reloadIfStale()
+            self?.fetchSiteIcons()
             self?.systemStatus.refresh()
         }
         panelController.prewarm()
@@ -108,6 +112,8 @@ final class AppEnvironment {
         }
         applyHotkeys()
         observePreferences()
+        observeSiteIcons()
+        fetchSiteIcons()
         promptForAccessibilityIfNeeded()
     }
 
@@ -174,8 +180,25 @@ final class AppEnvironment {
             .store(in: &cancellables)
     }
 
+    private func observeSiteIcons() {
+        siteIcons.$icons
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.panelController.isVisible,
+                      self.viewModel.results.contains(where: { $0.category == .web || $0.category == .fallback }) else { return }
+                self.viewModel.refresh()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func fetchSiteIcons() {
+        siteIcons.fetchMissing(for: preferences.webSearchEngines)
+    }
+
     private func applyPreferences() {
         applyHotkeys()
+        fetchSiteIcons()
         if clipboardStore.limit != preferences.clipboardHistoryLimit {
             clipboardStore.limit = preferences.clipboardHistoryLimit
         }

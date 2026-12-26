@@ -13,7 +13,7 @@ final class SettingsSnapshotTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         _ = NSApplication.shared
 
-        let list = WebSearchSettingsView(preferences: .shared, isBuiltInKeyword: { _ in false })
+        let list = WebSearchSettingsView(preferences: .shared, siteIcons: SiteIconStore(), isBuiltInKeyword: { _ in false })
         try render(list, size: NSSize(width: 620, height: 480), to: directory.appendingPathComponent("settings-web-search.png"))
 
         var draft = WebSearchDraft()

@@ -22,11 +22,15 @@ enum WebSearchTemplate {
         guard let host = WebSearchEngine(name: "", keyword: "", urlTemplate: template).url(for: "halo")?.host else { return nil }
         let labels = host.split(separator: ".").map(String.init)
         guard labels.count > 1, !labels.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return host }
-        var index = labels.count - 2
-        if index > 0, labels[index + 1].count == 2, ["co", "com", "org", "net", "gov", "ac"].contains(labels[index]) {
-            index -= 1
-        }
-        return labels[index].prefix(1).uppercased() + labels[index].dropFirst()
+        let label = labels[siteLabelIndex(in: labels)]
+        return label.prefix(1).uppercased() + label.dropFirst()
+    }
+
+    static func siteLabelIndex(in labels: [String]) -> Int {
+        let index = labels.count - 2
+        guard index > 0, labels[index + 1].count == 2,
+              ["co", "com", "org", "net", "gov", "ac"].contains(labels[index]) else { return max(index, 0) }
+        return index - 1
     }
 
     private static func hasScheme(_ address: String) -> Bool {

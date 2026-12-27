@@ -76,9 +76,10 @@ final class SnippetExpander {
     }
 
     private func stopMonitoring() {
-        if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
+        guard let eventMonitor else { return }
+        NSEvent.removeMonitor(eventMonitor)
         if let appObserver { NSWorkspace.shared.notificationCenter.removeObserver(appObserver) }
-        eventMonitor = nil
+        self.eventMonitor = nil
         appObserver = nil
         detector.reset()
     }

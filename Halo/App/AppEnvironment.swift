@@ -126,6 +126,7 @@ final class AppEnvironment {
     func stop() {
         keepAwake.stop()
         snippetExpander.stop()
+        snippetExpander.finishInsertion()
         paster.resolvePromisedData()
         clipboardMonitor.stop()
         usage.flush()

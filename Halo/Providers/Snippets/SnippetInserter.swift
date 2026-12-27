@@ -54,46 +54,68 @@ final class TemporaryClipboard {
     }
 }
 
+struct SnippetKeystrokes {
+    let deleteBackward: () -> Void
+    let paste: () -> Void
+
+    static let live = SnippetKeystrokes(
+        deleteBackward: { KeyboardEvents.press(kVK_Delete, flags: []) },
+        paste: KeyboardEvents.paste
+    )
+}
+
 final class SnippetInserter {
-    private static let pasteDelay = 0.06
-    private static let restoreDelay = 0.6
+    private static let pasteGracePeriod: TimeInterval = 0.2
     private let monitor: ClipboardMonitor
-    private let clipboard = TemporaryClipboard()
-    private var pendingPaste: DispatchWorkItem?
+    private let clipboard: TemporaryClipboard
+    private let keystrokes: SnippetKeystrokes
+    private let restoreDelay: TimeInterval
+    private var lastPaste = Date.distantPast
     private var pendingRestore: DispatchWorkItem?
 
-    init(monitor: ClipboardMonitor) {
+    init(
+        monitor: ClipboardMonitor,
+        clipboard: TemporaryClipboard = TemporaryClipboard(),
+        keystrokes: SnippetKeystrokes = .live,
+        restoreDelay: TimeInterval = 1
+    ) {
         self.monitor = monitor
+        self.clipboard = clipboard
+        self.keystrokes = keystrokes
+        self.restoreDelay = restoreDelay
     }
 
     func replace(characterCount: Int, with text: String) {
-        pendingPaste?.cancel()
         pendingRestore?.cancel()
         monitor.captureLatest()
-        for _ in 0..<characterCount {
-            KeyboardEvents.press(kVK_Delete, flags: [])
-        }
         clipboard.put(text)
         monitor.syncChangeCount()
-        pendingPaste = schedule(after: Self.pasteDelay) { KeyboardEvents.paste() }
-        pendingRestore = schedule(after: Self.restoreDelay) { [weak self] in self?.restoreClipboard() }
+        for _ in 0..<characterCount {
+            keystrokes.deleteBackward()
+        }
+        keystrokes.paste()
+        lastPaste = Date()
+        scheduleRestore()
     }
 
     func finish() {
-        pendingPaste?.cancel()
+        guard pendingRestore != nil else { return }
+        let remaining = Self.pasteGracePeriod - Date().timeIntervalSince(lastPaste)
+        if remaining > 0 { Thread.sleep(forTimeInterval: min(remaining, Self.pasteGracePeriod)) }
         pendingRestore?.cancel()
         restoreClipboard()
     }
 
+    private func scheduleRestore() {
+        let item = DispatchWorkItem { [weak self] in self?.restoreClipboard() }
+        pendingRestore = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + restoreDelay, execute: item)
+    }
+
     private func restoreClipboard() {
+        pendingRestore = nil
         monitor.captureLatest()
         clipboard.restore()
         monitor.syncChangeCount()
-    }
-
-    private func schedule(after delay: TimeInterval, _ work: @escaping () -> Void) -> DispatchWorkItem {
-        let item = DispatchWorkItem(block: work)
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
-        return item
     }
 }

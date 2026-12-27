@@ -46,7 +46,7 @@ struct SnippetsSettingsView: View {
                 }
             }
         } footer: {
-            Text("Halo watches for your shortcuts and never saves what you type. It pauses in password fields that use macOS secure input.")
+            Text("Halo watches for your shortcuts and never saves what you type. It skips password fields that macOS or the app marks as secure.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)

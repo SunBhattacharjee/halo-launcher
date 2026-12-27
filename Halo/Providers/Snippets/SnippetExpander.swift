@@ -1,24 +1,34 @@
 import AppKit
-import Carbon.HIToolbox
 
 final class SnippetExpander {
     private static let permissionCheckInterval: TimeInterval = 3
     private let inserter: SnippetInserter
+    private let isSecureInputActive: () -> Bool
+    private let isFocusedFieldSecure: () -> Bool
     private var snippets: [Snippet] = []
     private var detector = ShortcutDetector(shortcuts: [])
     private var eventMonitor: Any?
     private var appObserver: NSObjectProtocol?
     private var permissionTimer: Timer?
 
-    init(inserter: SnippetInserter) {
+    init(
+        inserter: SnippetInserter,
+        isSecureInputActive: @escaping () -> Bool = { SecureInput.isActive },
+        isFocusedFieldSecure: @escaping () -> Bool = SecureInput.isFocusedFieldSecure
+    ) {
         self.inserter = inserter
+        self.isSecureInputActive = isSecureInputActive
+        self.isFocusedFieldSecure = isFocusedFieldSecure
     }
 
     func update(snippets: [Snippet], isEnabled: Bool) {
         let expandable = isEnabled ? snippets.filter(\.isExpandable) : []
         guard expandable != self.snippets else { return }
+        let shortcuts = expandable.map(\.keyword)
+        if shortcuts != self.snippets.map(\.keyword) {
+            detector = ShortcutDetector(shortcuts: shortcuts)
+        }
         self.snippets = expandable
-        detector = ShortcutDetector(shortcuts: expandable.map(\.keyword))
         if expandable.isEmpty {
             stop()
         } else {
@@ -31,6 +41,9 @@ final class SnippetExpander {
         permissionTimer?.invalidate()
         permissionTimer = nil
         stopMonitoring()
+    }
+
+    func finishInsertion() {
         inserter.finish()
     }
 
@@ -71,11 +84,19 @@ final class SnippetExpander {
     }
 
     private func handle(_ event: NSEvent) {
-        guard event.type == .keyDown, !IsSecureEventInputEnabled() else {
+        guard event.type == .keyDown else {
             detector.reset()
             return
         }
-        switch TypingAction.from(characters: event.characters ?? "", keyCode: Int(event.keyCode), modifiers: event.modifierFlags) {
+        process(.from(characters: event.characters ?? "", keyCode: Int(event.keyCode), modifiers: event.modifierFlags))
+    }
+
+    func process(_ action: TypingAction) {
+        guard !isSecureInputActive() else {
+            detector.reset()
+            return
+        }
+        switch action {
         case .type(let text):
             if let shortcut = detector.type(text) { expand(shortcut) }
         case .deleteBackward:
@@ -88,7 +109,7 @@ final class SnippetExpander {
     }
 
     private func expand(_ shortcut: String) {
-        guard let snippet = snippets.first(where: { $0.matchesShortcut(shortcut) }) else { return }
+        guard let snippet = snippets.first(where: { $0.matchesShortcut(shortcut) }), !isFocusedFieldSecure() else { return }
         inserter.replace(characterCount: shortcut.count, with: snippet.content)
     }
 }

@@ -123,6 +123,18 @@ final class SnippetTests: XCTestCase {
         let old = try JSONSerialization.data(withJSONObject: json)
         XCTAssertNil(try JSONDecoder().decode(SettingsBackup.self, from: old).snippets)
     }
+
+    func testExpansionSwitchSurvivesBackupAndIsOptional() throws {
+        var preferences = Preferences.shared.snapshot()
+        preferences.snippetExpansionEnabled = false
+        let data = try JSONEncoder().encode(preferences)
+        XCTAssertEqual(try JSONDecoder().decode(PreferencesSnapshot.self, from: data).snippetExpansionEnabled, false)
+
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["snippetExpansionEnabled"] = nil
+        let old = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertNil(try JSONDecoder().decode(PreferencesSnapshot.self, from: old).snippetExpansionEnabled)
+    }
 }
 
 private final class DefaultKeywords: KeywordSource {

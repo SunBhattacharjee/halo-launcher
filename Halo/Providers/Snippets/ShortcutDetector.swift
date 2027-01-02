@@ -15,16 +15,13 @@ struct ShortcutDetector {
         capacity = (self.shortcuts.first?.count ?? 0) + Self.extraCapacity
     }
 
+    /// `text` is everything one key event typed. A shortcut only counts at its end, right before the caret.
     mutating func type(_ text: String) -> String? {
-        for character in text.lowercased() {
-            buffer.append(character)
-            if buffer.count > capacity { buffer.removeFirst() }
-            if let match = shortcuts.first(where: endsWithShortcut) {
-                reset()
-                return String(match)
-            }
-        }
-        return nil
+        buffer.append(contentsOf: text.lowercased())
+        if buffer.count > capacity { buffer.removeFirst(buffer.count - capacity) }
+        guard let match = shortcuts.first(where: endsWithShortcut) else { return nil }
+        reset()
+        return String(match)
     }
 
     mutating func deleteBackward() {

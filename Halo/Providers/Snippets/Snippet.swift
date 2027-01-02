@@ -30,8 +30,19 @@ struct Snippet: Codable, Identifiable, Hashable {
         return !first.isLetter && !first.isNumber && !first.isWhitespace
     }
 
+    /// Part of the shortcut that apps often turn into one character, such as “--” into a dash.
+    var autocorrectedPart: String? {
+        ["--", "...", "->"].first(where: keyword.contains)
+    }
+
+    /// True for letters built from several parts, such as Hindi vowel signs. Apps differ in how many backspaces they need.
+    var hasCombinedCharacters: Bool {
+        keyword.precomposedStringWithCanonicalMapping.contains { $0.unicodeScalars.count > 1 }
+    }
+
     var isExpandable: Bool {
         isUsable && startsWithSymbol && keyword.count >= 2 && !keyword.contains(where: \.isWhitespace)
+            && autocorrectedPart == nil && !hasCombinedCharacters
     }
 
     func matchesShortcut(_ text: String) -> Bool {
@@ -56,9 +67,16 @@ enum SnippetShortcut {
         if !snippet.startsWithSymbol || snippet.keyword.count < 2 {
             return "To fill this in while you type, use a symbol followed by letters, such as !ad."
         }
+        if let part = snippet.autocorrectedPart {
+            return "Apps can change “\(part)” as you type, so this won't fill in. Use a shortcut without it."
+        }
+        if snippet.hasCombinedCharacters {
+            return "This won't fill in while you type, because it uses combined characters. Use simple letters, such as !ad."
+        }
         let others = snippets.filter { $0.id != snippet.id && $0.isExpandable }.map(\.keyword)
         var detector = ShortcutDetector(shortcuts: others)
-        guard let blocker = detector.type(String(snippet.keyword.dropLast())) else { return nil }
+        let blockers = snippet.keyword.dropLast().compactMap { detector.type(String($0)) }
+        guard let blocker = blockers.first else { return nil }
         return "Typing this fills in “\(blocker)” first. Change one of the two shortcuts."
     }
 }

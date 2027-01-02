@@ -37,17 +37,25 @@ enum MediaKeys {
 }
 
 enum KeyboardEvents {
-    static func press(_ keyCode: Int, flags: CGEventFlags) {
+    /// How many keys and mouse buttons have been pressed so far, in any app. Only useful for spotting a change.
+    static var pressCount: UInt32 {
+        [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown].reduce(0) {
+            $0 &+ CGEventSource.counterForEventType(.combinedSessionState, eventType: $1)
+        }
+    }
+
+    static func press(_ keyCode: Int, flags: CGEventFlags, tag: Int64 = 0) {
         let source = CGEventSource(stateID: .combinedSessionState)
         let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(keyCode), keyDown: true)
         let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(keyCode), keyDown: false)
         down?.flags = flags
         up?.flags = flags
+        [down, up].forEach { $0?.setIntegerValueField(.eventSourceUserData, value: tag) }
         down?.post(tap: .cgAnnotatedSessionEventTap)
         up?.post(tap: .cgAnnotatedSessionEventTap)
     }
 
-    static func paste() {
-        press(kVK_ANSI_V, flags: .maskCommand)
+    static func paste(tag: Int64 = 0) {
+        press(kVK_ANSI_V, flags: .maskCommand, tag: tag)
     }
 }

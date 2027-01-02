@@ -5,6 +5,7 @@ final class SnippetExpander {
     private let inserter: SnippetInserter
     private let isSecureInputActive: () -> Bool
     private let isFocusedFieldSecure: () -> Bool
+    private let pressCount: () -> UInt32
     private var snippets: [Snippet] = []
     private var detector = ShortcutDetector(shortcuts: [])
     private var eventMonitor: Any?
@@ -14,11 +15,13 @@ final class SnippetExpander {
     init(
         inserter: SnippetInserter,
         isSecureInputActive: @escaping () -> Bool = { SecureInput.isActive },
-        isFocusedFieldSecure: @escaping () -> Bool = SecureInput.isFocusedFieldSecure
+        isFocusedFieldSecure: @escaping () -> Bool = SecureInput.isFocusedFieldSecure,
+        pressCount: @escaping () -> UInt32 = { KeyboardEvents.pressCount }
     ) {
         self.inserter = inserter
         self.isSecureInputActive = isSecureInputActive
         self.isFocusedFieldSecure = isFocusedFieldSecure
+        self.pressCount = pressCount
     }
 
     func update(snippets: [Snippet], isEnabled: Bool) {
@@ -85,6 +88,7 @@ final class SnippetExpander {
     }
 
     private func handle(_ event: NSEvent) {
+        guard !SnippetKeystrokes.isOwn(event) else { return }
         guard event.type == .keyDown else {
             detector.reset()
             return
@@ -110,7 +114,9 @@ final class SnippetExpander {
     }
 
     private func expand(_ shortcut: String) {
+        // After another key press or click, the backspaces would delete something other than the shortcut.
+        let count = pressCount()
         guard let snippet = snippets.first(where: { $0.matchesShortcut(shortcut) }), !isFocusedFieldSecure() else { return }
-        inserter.replace(characterCount: shortcut.count, with: snippet.content)
+        inserter.replace(characterCount: shortcut.count, with: snippet.content) { pressCount() == count }
     }
 }

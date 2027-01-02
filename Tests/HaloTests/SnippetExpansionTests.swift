@@ -35,6 +35,13 @@ final class SnippetExpansionTests: XCTestCase {
         XCTAssertNil(detector.type("d"))
     }
 
+    func testShortcutInsideOneEventOnlyCountsAtItsEnd() {
+        var detector = ShortcutDetector(shortcuts: ["!ad"])
+        XCTAssertNil(detector.type("use !ad here"))
+        XCTAssertNil(detector.type("x"))
+        XCTAssertEqual(detector.type(" use !ad"), "!ad")
+    }
+
     func testTypingActions() {
         XCTAssertEqual(TypingAction.from(characters: "!", keyCode: kVK_ANSI_1, modifiers: .shift), .type("!"))
         XCTAssertEqual(TypingAction.from(characters: "é", keyCode: kVK_ANSI_E, modifiers: .option), .type("é"))
@@ -56,13 +63,40 @@ final class SnippetExpansionTests: XCTestCase {
         pasteboard.writeObjects([item])
 
         let clipboard = TemporaryClipboard(pasteboard: pasteboard)
-        clipboard.put("first")
-        clipboard.put("second")
+        clipboard.put("first", restoring: clipboard.contentsToRestore())
+        clipboard.put("second", restoring: clipboard.contentsToRestore())
         XCTAssertEqual(pasteboard.string(forType: .string), "second")
         XCTAssertTrue(pasteboard.types?.contains(NSPasteboard.PasteboardType("org.nspasteboard.TransientType")) == true)
         clipboard.restore()
         XCTAssertEqual(pasteboard.string(forType: .string), "original")
         XCTAssertEqual(pasteboard.data(forType: .rtf), Data([1, 2]))
+    }
+
+    func testRestoreKeepsTheOrderOfTypes() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let types = (0..<12).map { NSPasteboard.PasteboardType("com.example.type\($0)") }
+        let item = NSPasteboardItem()
+        types.forEach { item.setData(Data([1]), forType: $0) }
+        pasteboard.clearContents()
+        pasteboard.writeObjects([item])
+
+        let clipboard = TemporaryClipboard(pasteboard: pasteboard)
+        clipboard.put("snippet", restoring: clipboard.contentsToRestore())
+        clipboard.restore()
+        XCTAssertEqual(pasteboard.pasteboardItems?.first?.types, types)
+    }
+
+    func testTemporaryClipboardKnowsWhenItWasRead() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        let clipboard = TemporaryClipboard(pasteboard: pasteboard)
+        XCTAssertFalse(clipboard.isWaitingToBeRead)
+        clipboard.put("snippet", restoring: clipboard.contentsToRestore())
+        XCTAssertTrue(clipboard.isWaitingToBeRead)
+        XCTAssertEqual(pasteboard.string(forType: .string), "snippet")
+        XCTAssertFalse(clipboard.isWaitingToBeRead)
     }
 
     func testTemporaryClipboardKeepsSomethingCopiedMeanwhile() {
@@ -71,7 +105,7 @@ final class SnippetExpansionTests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.setString("original", forType: .string)
         let clipboard = TemporaryClipboard(pasteboard: pasteboard)
-        clipboard.put("snippet")
+        clipboard.put("snippet", restoring: clipboard.contentsToRestore())
         pasteboard.clearContents()
         pasteboard.setString("new copy", forType: .string)
         clipboard.restore()
@@ -83,7 +117,7 @@ final class SnippetExpansionTests: XCTestCase {
         defer { pasteboard.releaseGlobally() }
         pasteboard.clearContents()
         let clipboard = TemporaryClipboard(pasteboard: pasteboard)
-        clipboard.put("snippet")
+        clipboard.put("snippet", restoring: clipboard.contentsToRestore())
         clipboard.restore()
         XCTAssertNil(pasteboard.string(forType: .string))
     }
@@ -97,6 +131,37 @@ final class SnippetExpansionTests: XCTestCase {
     func testClipboardComesBackAfterTheDelay() {
         let harness = InsertionHarness(restoreDelay: 0.05)
         harness.inserter.replace(characterCount: 1, with: "snippet")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        XCTAssertEqual(harness.contents, "original")
+    }
+
+    func testClipboardWaitsForASlowAppToReadTheSnippet() {
+        let harness = InsertionHarness(restoreDelay: 0.05, unreadRestoreDelay: 60, readsOnPaste: false)
+        harness.inserter.replace(characterCount: 1, with: "snippet")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(harness.contents, "snippet")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(harness.contents, "original")
+    }
+
+    func testClipboardComesBackEvenIfNothingReadsTheSnippet() {
+        let harness = InsertionHarness(restoreDelay: 0.05, unreadRestoreDelay: 0.15, readsOnPaste: false)
+        harness.inserter.replace(characterCount: 1, with: "snippet")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(harness.contents, "original")
+    }
+
+    func testUnwantedInsertionChangesNothing() {
+        let harness = InsertionHarness()
+        harness.inserter.replace(characterCount: 3, with: "snippet") { false }
+        XCTAssertTrue(harness.log.isEmpty)
+        XCTAssertEqual(harness.contents, "original")
+    }
+
+    func testUnwantedInsertionStillRestoresTheOneBefore() {
+        let harness = InsertionHarness(restoreDelay: 0.05)
+        harness.inserter.replace(characterCount: 1, with: "first")
+        harness.inserter.replace(characterCount: 1, with: "second") { false }
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
         XCTAssertEqual(harness.contents, "original")
     }
@@ -123,6 +188,28 @@ final class SnippetExpansionTests: XCTestCase {
         harness.type("to !ad", into: expander)
         XCTAssertEqual(harness.log.last, "paste 1 Main St")
         XCTAssertEqual(harness.log.count, 4)
+    }
+
+    func testKeyPressedDuringTheChecksCancelsTheExpansion() {
+        let harness = InsertionHarness()
+        var presses: UInt32 = 0
+        let expander = harness.expander(isFocusedFieldSecure: { presses += 1; return false }, pressCount: { presses })
+        harness.type("!ad", into: expander)
+        XCTAssertTrue(harness.log.isEmpty)
+        XCTAssertEqual(harness.contents, "original")
+    }
+
+    func testOwnKeystrokesAreRecognized() throws {
+        let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Delete), keyDown: true))
+        XCTAssertFalse(SnippetKeystrokes.isOwn(try XCTUnwrap(NSEvent(cgEvent: event))))
+        event.setIntegerValueField(.eventSourceUserData, value: SnippetKeystrokes.tag)
+        XCTAssertTrue(SnippetKeystrokes.isOwn(try XCTUnwrap(NSEvent(cgEvent: event))))
+    }
+
+    func testOnlyASlowFailureCountsAsATimeout() {
+        XCTAssertTrue(SecureInput.isTimeout(.cannotComplete, elapsed: 0.15))
+        XCTAssertFalse(SecureInput.isTimeout(.cannotComplete, elapsed: 0.01))
+        XCTAssertFalse(SecureInput.isTimeout(.noValue, elapsed: 0.2))
     }
 
     func testStoppingRightAfterAnExpansionKeepsThePaste() {
@@ -184,7 +271,7 @@ private final class InsertionHarness {
     private let pasteboard = NSPasteboard.withUniqueName()
     private var expanders: [SnippetExpander] = []
 
-    init(restoreDelay: TimeInterval = 60) {
+    init(restoreDelay: TimeInterval = 60, unreadRestoreDelay: TimeInterval = 60, readsOnPaste: Bool = true) {
         pasteboard.clearContents()
         pasteboard.setString("original", forType: .string)
         inserter = SnippetInserter(
@@ -192,9 +279,10 @@ private final class InsertionHarness {
             clipboard: TemporaryClipboard(pasteboard: pasteboard),
             keystrokes: SnippetKeystrokes(
                 deleteBackward: { [unowned self] in self.log.append("delete") },
-                paste: { [unowned self] in self.log.append("paste \(self.contents ?? "")") }
+                paste: { [unowned self] in self.log.append(readsOnPaste ? "paste \(self.contents ?? "")" : "paste") }
             ),
-            restoreDelay: restoreDelay
+            restoreDelay: restoreDelay,
+            unreadRestoreDelay: unreadRestoreDelay
         )
     }
 
@@ -207,12 +295,14 @@ private final class InsertionHarness {
 
     func expander(
         isSecureInputActive: @escaping () -> Bool = { false },
-        isFocusedFieldSecure: @escaping () -> Bool = { false }
+        isFocusedFieldSecure: @escaping () -> Bool = { false },
+        pressCount: @escaping () -> UInt32 = { 0 }
     ) -> SnippetExpander {
         let expander = SnippetExpander(
             inserter: inserter,
             isSecureInputActive: isSecureInputActive,
-            isFocusedFieldSecure: isFocusedFieldSecure
+            isFocusedFieldSecure: isFocusedFieldSecure,
+            pressCount: pressCount
         )
         expander.update(snippets: [snippet], isEnabled: true)
         expanders.append(expander)

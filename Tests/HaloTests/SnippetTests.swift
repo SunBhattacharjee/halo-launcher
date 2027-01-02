@@ -97,6 +97,12 @@ final class SnippetTests: XCTestCase {
         XCTAssertFalse(snippet("A", "!").isExpandable)
         XCTAssertFalse(snippet("A", "! ad").isExpandable)
         XCTAssertFalse(snippet("A", "!ad", " ").isExpandable)
+        XCTAssertTrue(snippet("A", "!caf\u{E9}").isExpandable)
+        XCTAssertTrue(snippet("A", "!cafe\u{301}").isExpandable)
+        XCTAssertFalse(snippet("A", "!पता").isExpandable)
+        XCTAssertFalse(snippet("A", "--sig").isExpandable)
+        XCTAssertFalse(snippet("A", "...sig").isExpandable)
+        XCTAssertTrue(snippet("A", "-sig").isExpandable)
     }
 
     func testExpansionIssues() {
@@ -110,6 +116,9 @@ final class SnippetTests: XCTestCase {
             "Typing this fills in “!ad” first. Change one of the two shortcuts."
         )
         XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Plain", "ad"), among: [], expandsWhileTyping: true))
+        XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Dash", "--sig"), among: [], expandsWhileTyping: true))
+        XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Hindi", "!पता"), among: [], expandsWhileTyping: true))
+        XCTAssertNil(SnippetShortcut.issue(for: snippet("Dash", "--sig"), among: []))
     }
 
     func testBackupRoundTripsSnippetsAndOldBackupsDecode() throws {

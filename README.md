@@ -148,7 +148,7 @@ Open **Settings…** from the menu bar icon (or press ⌘, while Halo or its men
 | Search | Turn file search on or off, choose which folders it covers (Desktop, Documents and Downloads by default), and pick the base currency (Automatic follows your Mac's region) |
 | Keywords | Change the trigger keywords for clipboard, file search, audio output and other built-in features. Halo blocks keywords already used by another feature |
 | Clipboard | History on/off, how many items to keep, apps to ignore, Clear History |
-| Snippets | Save text you type often, such as an address, with a name and a shortcut like `!ad`. Type the shortcut in any app and Halo fills in the text, or type it (or `snip <name>`) in Halo and press ↩. Shortcuts need to start with a symbol to work in other apps. Included in settings backups |
+| Snippets | Save text you type often, such as an address, with a name and a shortcut like `!ad`. Type the shortcut in any app and Halo fills in the text, or type it (or `snip <name>`) in Halo and press ↩. Shortcuts need to start with a symbol to work in other apps, and can't contain `--`, `...` or `->`. Included in settings backups |
 | Permissions | Accessibility status, plus shortcuts to Automation settings |
 
 If a hotkey you pick is already used by macOS (for example ⌘Space while Spotlight still has it) or by another app, Halo keeps your previous hotkey and shows the reason in red.

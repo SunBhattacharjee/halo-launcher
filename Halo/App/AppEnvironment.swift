@@ -9,6 +9,7 @@ final class AppEnvironment {
     let clipboardMonitor: ClipboardMonitor
     let paster: ClipboardPaster
     let snippetStore: SnippetStore
+    private let snippetExpander: SnippetExpander
     let weatherService: WeatherService
     let exchangeRates: ExchangeRateService
     let siteIcons: SiteIconStore
@@ -72,6 +73,7 @@ final class AppEnvironment {
         self.clipboardMonitor = clipboardMonitor
         self.paster = paster
         self.snippetStore = snippetStore
+        self.snippetExpander = SnippetExpander(inserter: SnippetInserter(monitor: clipboardMonitor))
         self.weatherService = weatherService
         self.exchangeRates = exchangeRates
         self.siteIcons = siteIcons
@@ -112,6 +114,7 @@ final class AppEnvironment {
         }
         applyHotkeys()
         observePreferences()
+        observeSnippets()
         fetchSiteIcons()
         promptForAccessibilityIfNeeded()
     }
@@ -122,6 +125,8 @@ final class AppEnvironment {
 
     func stop() {
         keepAwake.stop()
+        snippetExpander.stop()
+        snippetExpander.finishInsertion()
         paster.resolvePromisedData()
         clipboardMonitor.stop()
         usage.flush()
@@ -179,12 +184,25 @@ final class AppEnvironment {
             .store(in: &cancellables)
     }
 
+    private func observeSnippets() {
+        snippetStore.$snippets
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.applySnippets() }
+            .store(in: &cancellables)
+    }
+
+    private func applySnippets() {
+        let isEnabled = FeatureFlags.isEnabled(.snippets) && preferences.snippetExpansionEnabled
+        snippetExpander.update(snippets: snippetStore.snippets, isEnabled: isEnabled)
+    }
+
     private func fetchSiteIcons() {
         siteIcons.fetchMissing(for: preferences.webSearchEngines)
     }
 
     private func applyPreferences() {
         applyHotkeys()
+        applySnippets()
         fetchSiteIcons()
         if clipboardStore.limit != preferences.clipboardHistoryLimit {
             clipboardStore.limit = preferences.clipboardHistoryLimit

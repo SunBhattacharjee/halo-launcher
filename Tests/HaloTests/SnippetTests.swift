@@ -91,6 +91,36 @@ final class SnippetTests: XCTestCase {
         XCTAssertTrue(provider.results(for: Query("snip ", mode: .all)).isEmpty)
     }
 
+    func testExpandableNeedsSymbolLengthAndText() {
+        XCTAssertTrue(snippet("A", "!ad").isExpandable)
+        XCTAssertFalse(snippet("A", "ad").isExpandable)
+        XCTAssertFalse(snippet("A", "!").isExpandable)
+        XCTAssertFalse(snippet("A", "! ad").isExpandable)
+        XCTAssertFalse(snippet("A", "!ad", " ").isExpandable)
+        XCTAssertTrue(snippet("A", "!caf\u{E9}").isExpandable)
+        XCTAssertTrue(snippet("A", "!cafe\u{301}").isExpandable)
+        XCTAssertFalse(snippet("A", "!पता").isExpandable)
+        XCTAssertFalse(snippet("A", "--sig").isExpandable)
+        XCTAssertFalse(snippet("A", "...sig").isExpandable)
+        XCTAssertTrue(snippet("A", "-sig").isExpandable)
+    }
+
+    func testExpansionIssues() {
+        let home = snippet("Home", "!ad")
+        let long = snippet("Long", "!address")
+        let all = [home, long]
+        XCTAssertNil(SnippetShortcut.issue(for: home, among: all, expandsWhileTyping: true))
+        XCTAssertNil(SnippetShortcut.issue(for: long, among: all))
+        XCTAssertEqual(
+            SnippetShortcut.issue(for: long, among: all, expandsWhileTyping: true),
+            "Typing this fills in “!ad” first. Change one of the two shortcuts."
+        )
+        XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Plain", "ad"), among: [], expandsWhileTyping: true))
+        XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Dash", "--sig"), among: [], expandsWhileTyping: true))
+        XCTAssertNotNil(SnippetShortcut.issue(for: snippet("Hindi", "!पता"), among: [], expandsWhileTyping: true))
+        XCTAssertNil(SnippetShortcut.issue(for: snippet("Dash", "--sig"), among: []))
+    }
+
     func testBackupRoundTripsSnippetsAndOldBackupsDecode() throws {
         let home = snippet("Home", "!ad")
         let backup = SettingsBackup(appVersion: "1", preferences: Preferences.shared.snapshot(), usage: nil, snippets: [home])
@@ -101,6 +131,18 @@ final class SnippetTests: XCTestCase {
         json["snippets"] = nil
         let old = try JSONSerialization.data(withJSONObject: json)
         XCTAssertNil(try JSONDecoder().decode(SettingsBackup.self, from: old).snippets)
+    }
+
+    func testExpansionSwitchSurvivesBackupAndIsOptional() throws {
+        var preferences = Preferences.shared.snapshot()
+        preferences.snippetExpansionEnabled = false
+        let data = try JSONEncoder().encode(preferences)
+        XCTAssertEqual(try JSONDecoder().decode(PreferencesSnapshot.self, from: data).snippetExpansionEnabled, false)
+
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["snippetExpansionEnabled"] = nil
+        let old = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertNil(try JSONDecoder().decode(PreferencesSnapshot.self, from: old).snippetExpansionEnabled)
     }
 }
 
